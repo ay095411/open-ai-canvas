@@ -3,6 +3,7 @@ package app
 import (
 	"encoding/json"
 	"testing"
+	"time"
 
 	"yingce/backend/internal/model"
 	"yingce/backend/internal/production"
@@ -136,6 +137,9 @@ func TestDramaScriptTimingReplayGuardsCurrentDraft(t *testing.T) {
 	for _, change := range []string{"source changed", "source changed after retry", "revision changed", "metadata mismatch", "still exceeds target"} {
 		t.Run(change, func(t *testing.T) {
 			service, backend, episode, failed, taskID := seedFailedDramaScriptTiming(t, boundScriptTimingError, true)
+			// Windows 时钟只有毫秒级粒度：紧跟着建任务再改原文，两次写入可能落在同一个
+			// 时间戳上，守卫按 updated_at <= task.CreatedAt 判成「原文没动」，用例随机失真。
+			time.Sleep(5 * time.Millisecond)
 			text := "修改后的原文。"
 			chapterID := decodeStringList(episode.ChapterIDsJSON)[0]
 			var err error
