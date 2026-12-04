@@ -47,6 +47,7 @@ func TestPostgresChannelWebsiteMigrationUpgradesVersion97(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer dbSQL.Close()
+	createUnrelatedUpgradeTables(t, db)
 
 	// Recreate the v97 channel/pricing slice without website_id or the three
 	// new tables; unrelated historical migrations are recorded, not rerun.

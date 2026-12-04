@@ -1,4 +1,4 @@
-import { LoaderCircle, UserPlus } from "lucide-react";
+import { LoaderCircle } from "lucide-react";
 import { useLocation } from "react-router";
 
 import { WorkspaceCreditMark } from "@/components/layout/workspace-credit-mark";
@@ -10,7 +10,7 @@ import { useSpaceCreditOverview } from "@/hooks/use-space-credit-overview";
 import { teamIdFromPath } from "@/lib/team-query-keys";
 import { openWorkspaceWallet } from "@/lib/workspace-wallet";
 import { openSpaceDirectory } from "./team-space-directory";
-import { openTeamInvitations } from "./team-invitation-center";
+import { TeamInvitationTrigger } from "./team-invitation-center";
 import { useThemeStore } from "@/stores/use-theme-store";
 import { useUserStore } from "@/stores/use-user-store";
 
@@ -85,11 +85,7 @@ export function WorkspaceTopBarActions() {
                     </span>
                 </button>
             ) : null}
-            {teamsEnabled ? (
-                <button type="button" className="app-workspace-topbar-icon-button" aria-label="团队邀请" title="团队邀请" onClick={openTeamInvitations}>
-                    <UserPlus className="size-4" aria-hidden="true" />
-                </button>
-            ) : null}
+            {teamsEnabled ? <TeamInvitationTrigger userId={user.id} /> : null}
             {themeToggler}
         </div>
     );

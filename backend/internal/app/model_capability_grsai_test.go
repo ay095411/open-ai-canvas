@@ -11,14 +11,15 @@ func TestGrsaiVideoCapabilityDefaults(t *testing.T) {
 		maxImages    int
 		maxAudios    int
 		maxVideos    int
+		videoSeconds int
 		audioSeconds int
 		durationMin  int
 		durationMax  int
 		resolutions  []string
 	}{
-		{protocol: "grsai-video", label: "MiniMax H3", maxImages: 9, maxAudios: 3, maxVideos: 0, audioSeconds: 15, durationMin: 1, durationMax: 15, resolutions: []string{"480p", "768p", "1080p"}},
-		{protocol: "grsai-wan-video", label: "Wan 3.0", maxImages: 10, maxAudios: 5, maxVideos: 0, audioSeconds: 15, durationMin: 2, durationMax: 30, resolutions: []string{"480p", "720p", "1080p"}},
-		{protocol: "grsai-agnes-video", label: "Agnes 2.5", maxImages: 5, maxAudios: 3, maxVideos: 0, audioSeconds: 0, durationMin: 4, durationMax: 12, resolutions: []string{"720p", "1080p", "2k"}},
+		{protocol: "grsai-video", label: "MiniMax H3", maxImages: 9, maxAudios: 3, maxVideos: 0, videoSeconds: 0, audioSeconds: 15, durationMin: 1, durationMax: 15, resolutions: []string{"480p", "768p", "1080p"}},
+		{protocol: "grsai-wan-video", label: "Wan 3.0", maxImages: 10, maxAudios: 5, maxVideos: 5, videoSeconds: 15, audioSeconds: 15, durationMin: 2, durationMax: 30, resolutions: []string{"480p", "720p", "1080p"}},
+		{protocol: "grsai-agnes-video", label: "Agnes 2.5", maxImages: 5, maxAudios: 3, maxVideos: 0, videoSeconds: 0, audioSeconds: 0, durationMin: 4, durationMax: 12, resolutions: []string{"720p", "1080p", "2k"}},
 	}
 	for _, tt := range cases {
 		t.Run(tt.label, func(t *testing.T) {
@@ -33,7 +34,14 @@ func TestGrsaiVideoCapabilityDefaults(t *testing.T) {
 				t.Fatalf("maxAudios = %d, want %d", video.References.MaxAudios, tt.maxAudios)
 			}
 			if video.References.MaxVideos != tt.maxVideos {
-				t.Fatalf("maxVideos = %d, want %d (grsai has no reference video)", video.References.MaxVideos, tt.maxVideos)
+				t.Fatalf("maxVideos = %d, want %d", video.References.MaxVideos, tt.maxVideos)
+			}
+			gotVideo := 0
+			if video.References.MaxTotalVideoDuration != nil {
+				gotVideo = *video.References.MaxTotalVideoDuration
+			}
+			if gotVideo != tt.videoSeconds {
+				t.Fatalf("maxTotalVideoDuration = %d, want %d", gotVideo, tt.videoSeconds)
 			}
 			gotAudio := 0
 			if video.References.MaxTotalAudioDuration != nil {

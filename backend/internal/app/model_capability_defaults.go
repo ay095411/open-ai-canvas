@@ -35,6 +35,9 @@ var videoModelPresets = func() map[[2]string]VideoCapabilityConfig {
 
 func officialVideoPreset(provider, modelName string) *VideoCapabilityConfig {
 	profile, ok := videoModelPresets[[2]string{provider, strings.TrimSpace(modelName)}]
+	if !ok {
+		profile, ok = videoModelPresets[[2]string{provider, "*"}]
+	}
 	if !ok && provider == "volcengine-ark-seedance-25" {
 		profile, ok = videoModelPresets[[2]string{provider, ""}]
 	}
@@ -298,12 +301,15 @@ func DefaultModelCapabilityConfigForModel(protocol string, modelName string) *Mo
 		video.DefaultRatio = "16:9"
 		video.Resolutions = []string{"480p", "768p", "1080p"}
 	case model.ChannelInterfaceType("grsai-wan-video"):
-		// Wan 3.0：2~30 秒，10 张参考图、5 段参考音频（总时长 ≤15 秒），不支持参考视频。
+		// Wan 3.0：2~30 秒，10 张参考图、5 段参考音频与 5 段参考视频（各自总时长 ≤15 秒，参考视频仅 mp4）。
 		video.Operations = append(video.Operations, "reference_to_video", "audio_to_video")
 		video.References.MaxImages = 10
 		video.References.MaxAudios = 5
 		video.References.MaxAudioBytes = 15 * 1024 * 1024
 		video.References.MaxTotalAudioDuration = ptr(15)
+		video.References.MaxVideos = 5
+		video.References.MaxVideoBytes = 50 * 1024 * 1024
+		video.References.MaxTotalVideoDuration = ptr(15)
 		video.Duration = VideoDurationConfig{Selection: "range", Min: 2, Max: 30, Step: 1, Default: 5}
 		video.Resolutions = []string{"480p", "720p", "1080p"}
 	case model.ChannelInterfaceType("grsai-agnes-video"):

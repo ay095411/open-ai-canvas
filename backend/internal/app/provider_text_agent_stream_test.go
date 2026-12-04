@@ -46,7 +46,7 @@ func TestStreamingParserRecordsFinishReason(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			parser := newStreamingAgentParser(c.protocol, nil)
 			for _, frame := range c.frames {
-				parser.consumeFrame(frame)
+				parser.consume("text/event-stream", []byte(frame+"\n\n"))
 			}
 			result, err := parser.result()
 			if err != nil {
@@ -62,8 +62,8 @@ func TestStreamingParserRecordsFinishReason(t *testing.T) {
 // 正常结束时也要带着结束原因，避免调用方把「正常结束」误判为未知。
 func TestStreamingParserRecordsNormalStop(t *testing.T) {
 	parser := newStreamingAgentParser("chat-completion", nil)
-	parser.consumeFrame(`data: {"choices":[{"delta":{"content":"完成"}}]}`)
-	parser.consumeFrame(`data: {"choices":[{"delta":{},"finish_reason":"stop"}]}`)
+	parser.consume("text/event-stream", []byte(`data: {"choices":[{"delta":{"content":"完成"}}]}`+"\n\n"))
+	parser.consume("text/event-stream", []byte(`data: {"choices":[{"delta":{},"finish_reason":"stop"}]}`+"\n\n"))
 	result, err := parser.result()
 	if err != nil {
 		t.Fatal(err)
@@ -77,7 +77,7 @@ func TestStreamingParserRecordsNormalStop(t *testing.T) {
 // 不再把它当成成功，本条期望随实现一起收紧（合并 v1.8.3 时对齐）。
 func TestStreamingParserRejectsMissingFinishReason(t *testing.T) {
 	parser := newStreamingAgentParser("chat-completion", nil)
-	parser.consumeFrame(`data: {"choices":[{"delta":{"content":"只有正文"}}]}`)
+	parser.consume("text/event-stream", []byte(`data: {"choices":[{"delta":{"content":"只有正文"}}]}`+"\n\n"))
 	_, err := parser.result()
 	if err == nil {
 		t.Fatal("missing finish marker must fail instead of being reported as success")

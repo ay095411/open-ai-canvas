@@ -10,6 +10,8 @@ type CanvasImagePreviewProps = {
     src?: string;
     storageKey?: string;
     alt?: string;
+    /** 预览标题，打开后显示在图片上方。 */
+    title?: string;
     onClose: () => void;
 };
 
@@ -17,7 +19,7 @@ const INITIAL_ZOOM = { scale: 1, x: 0, y: 0 };
 const MIN_ZOOM = 0.25;
 const MAX_ZOOM = 8;
 
-export function CanvasImagePreview({ src = "", storageKey, alt: altProp, onClose }: CanvasImagePreviewProps) {
+export function CanvasImagePreview({ src = "", storageKey, alt: altProp, title, onClose }: CanvasImagePreviewProps) {
     const { t } = useTranslation();
     const alt = altProp ?? t("canvasB.common.image");
     const cachedUrl = useCachedResourceUrl(storageKey);
@@ -30,6 +32,19 @@ export function CanvasImagePreview({ src = "", storageKey, alt: altProp, onClose
     const stageRef = useRef<HTMLDivElement>(null);
     const dragRef = useRef<{ pointerId: number; x: number; y: number } | null>(null);
     const [dragging, setDragging] = useState(false);
+    const returnFocusRef = useRef<HTMLElement | null>(null);
+
+    useEffect(() => {
+        const active = document.activeElement;
+        returnFocusRef.current = active instanceof HTMLElement ? active : null;
+    }, []);
+
+    // 预览由父级按状态挂载，关闭时直接卸载而不走 AntD 的关闭生命周期，焦点需要自己还给打开它的控件。
+    const close = useCallback(() => {
+        const target = returnFocusRef.current;
+        onClose();
+        if (target?.isConnected) target.focus();
+    }, [onClose]);
 
     const bindWheel = useCallback(
         (element: HTMLDivElement | null) => {
@@ -117,15 +132,15 @@ export function CanvasImagePreview({ src = "", storageKey, alt: altProp, onClose
                     >
                         <ImageIcon className="size-4" />
                     </span>
-                    <span className="min-w-0 truncate text-[15px] font-semibold" title={alt}>
-                        {alt}
+                    <span className="min-w-0 truncate text-[15px] font-semibold" title={title ?? alt}>
+                        {title ?? alt}
                     </span>
                 </div>
             }
             footer={null}
             centered
             width="min(1160px, calc(100vw - 32px))"
-            onCancel={onClose}
+            onCancel={close}
             className="canvas-image-preview-modal"
         >
             <div ref={bindWheel} data-canvas-no-zoom className="relative grid min-h-[min(72vh,680px)] place-items-center overflow-hidden overscroll-contain p-6 sm:p-10">

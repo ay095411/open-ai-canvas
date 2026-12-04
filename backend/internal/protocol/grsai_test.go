@@ -180,7 +180,7 @@ func TestOfficialGrsaiVideoRejectsUnpairedKeyframeAndLong1080p(t *testing.T) {
 	}
 }
 
-// Wan 3.0 的取值域与 H3 完全不同：六种比例、720p 档位、2~30 秒、10 张参考图，
+// Wan 3.0 的取值域与 H3 完全不同：六种比例、720p 档位、2~30 秒、10 张参考图、5 段参考视频，
 // 并且没有 promptSkill。这条测试同时守住「不把 H3 的参数发给 Wan」。
 func TestOfficialGrsaiWanVideoProfile(t *testing.T) {
 	adapter := officialPackageAdapter(t, "grsai.yingce-plugin", "grsai-wan-video")
@@ -197,6 +197,10 @@ func TestOfficialGrsaiWanVideoProfile(t *testing.T) {
 			{URL: "https://cdn.example/a3.mp3"},
 			{URL: "https://cdn.example/a4.mp3"},
 			{URL: "https://cdn.example/a5.mp3"},
+		},
+		Videos: []MediaReference{
+			{URL: "https://cdn.example/v1.mp4"},
+			{URL: "https://cdn.example/v2.mp4"},
 		},
 	}})
 	if err != nil {
@@ -218,6 +222,15 @@ func TestOfficialGrsaiWanVideoProfile(t *testing.T) {
 	if audios, _ := body["audios"].([]any); len(audios) != 5 {
 		t.Fatalf("wan-3.0 accepts 5 reference audios, got %d", len(audios))
 	}
+	// 参考视频按上游契约发成 [{"url": ...}]，不是纯字符串数组。
+	videos, _ := body["videos"].([]any)
+	if len(videos) != 2 {
+		t.Fatalf("wan-3.0 accepts reference videos, got %d", len(videos))
+	}
+	first, _ := videos[0].(map[string]any)
+	if first["url"] != "https://cdn.example/v1.mp4" {
+		t.Fatalf("reference video must be {url}, got %#v", videos[0])
+	}
 }
 
 func TestOfficialGrsaiWanVideoRejectsOutOfRangeAndForeignModel(t *testing.T) {
@@ -238,6 +251,12 @@ func TestOfficialGrsaiWanVideoRejectsOutOfRangeAndForeignModel(t *testing.T) {
 			r.Audios = make([]MediaReference, 0, 6)
 			for index := 0; index < 6; index++ {
 				r.Audios = append(r.Audios, MediaReference{URL: "https://cdn.example/a.mp3"})
+			}
+		}},
+		{name: "six reference videos", mutate: func(r *GenerationRequest) {
+			r.Videos = make([]MediaReference, 0, 6)
+			for index := 0; index < 6; index++ {
+				r.Videos = append(r.Videos, MediaReference{URL: "https://cdn.example/v.mp4"})
 			}
 		}},
 		{name: "one second is below wan minimum", mutate: func(r *GenerationRequest) { r.Duration = 1 }},

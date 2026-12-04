@@ -28,14 +28,17 @@ import {
     type DramaListItem,
     type DramaMediaMode,
     type DramaModels,
+    type DramaNovelDialogueMode,
     type DramaReviewMode,
     type DramaSkillRef,
+    type DramaSoundMode,
     type DramaSourceFormat,
     type DramaTextThinking,
     type DramaStoryboardSettings,
     type DramaVideoContinuity,
 } from "@/services/api/drama";
 import { cn } from "@/lib/utils";
+import { useRecommendedDramaSettingsPreset } from "@/lib/drama/platform-preset";
 import { useUserStore } from "@/stores/use-user-store";
 import { RelativeTime } from "@/components/ui/product/relative-time";
 import { progressFillStyle } from "@/lib/progress-fill";
@@ -146,14 +149,22 @@ export default function DramaCreatePage() {
     // 默认先只跑文本：先看剧情、镜头、设定和段提示词对不对，再决定花钱生成参考图与视频。
     const [mediaMode, setMediaMode] = useState<DramaMediaMode>("manual");
     const [videoContinuity, setVideoContinuity] = useState<DramaVideoContinuity>("tail_frame");
+    // 声线与小说对白的处理方式目前不在本页暴露，但平台推荐方案会给出取值，提交时要按它落库。
+    const [soundMode, setSoundMode] = useState<DramaSoundMode>("as_written");
+    const [novelDialogueMode, setNovelDialogueMode] = useState<DramaNovelDialogueMode>("verbatim");
     const [storyboard, setStoryboard] = useState<DramaStoryboardSettings>(DEFAULT_STORYBOARD);
-    const [promptSkill, setPromptSkill] = useState<DramaSkillRef>();
-    const [bibleSkill, setBibleSkill] = useState<DramaSkillRef>();
-    const [scriptSkill, setScriptSkill] = useState<DramaSkillRef>();
+    const [promptSkill, setPromptSkill] = useState<DramaSkillRef | null>();
+    const [bibleSkill, setBibleSkill] = useState<DramaSkillRef | null>();
+    const [planSkill, setPlanSkill] = useState<DramaSkillRef | null>();
+    const [scriptSkill, setScriptSkill] = useState<DramaSkillRef | null>();
     const [textThinking, setTextThinking] = useState<DramaTextThinking>({});
     const [videoResolution, setVideoResolution] = useState<string>();
     const [models, setModels] = useState<Partial<DramaModels>>({});
     const [budgetCredits, setBudgetCredits] = useState<number | null>(null);
+    // 这三项本页没有单独控件，但草稿里可能已经设过，提交要原样带回去。
+    const [concurrency, setConcurrency] = useState(4);
+    const [referenceLimit, setReferenceLimit] = useState(0);
+    const [worldNotes, setWorldNotes] = useState("");
     const assetCatalog = useAssetSchemes();
     const [assetDraft, setAssetDraft] = useState<DramaAssetSettings>();
     const assets = assetDraft || defaultAssetSettings(assetCatalog.data);
@@ -246,13 +257,19 @@ export default function DramaCreatePage() {
         reviewMode,
         mediaMode,
         videoContinuity,
+        soundMode,
+        novelDialogueMode,
         storyboard,
-        ...(promptSkill ? { promptSkill } : {}),
-        ...(bibleSkill ? { bibleSkill } : {}),
-        ...(scriptSkill ? { scriptSkill } : {}),
+        // 显式留空（null）要原样提交，清掉草稿里原有的技能；完全没有设置才省略。
+        ...(promptSkill === undefined ? {} : { promptSkill }),
+        ...(bibleSkill === undefined ? {} : { bibleSkill }),
+        ...(planSkill === undefined ? {} : { planSkill }),
+        ...(scriptSkill === undefined ? {} : { scriptSkill }),
         ...(Object.keys(textThinking).length ? { textThinking } : {}),
         ...(effectiveVideoResolution ? { videoResolution: effectiveVideoResolution } : {}),
-        concurrency: 4,
+        concurrency,
+        referenceLimit,
+        worldNotes,
         models: resolvedModels,
         episodeMode,
         chaptersPerEpisode,
@@ -337,6 +354,30 @@ export default function DramaCreatePage() {
         setName(ideaTitle);
     }, [initialIdea]); // eslint-disable-line react-hooks/exhaustive-deps
     const draftQuery = useQuery({ queryKey: ["drama-draft", draftId], queryFn: ({ signal }) => getDramaDraft(draftId, signal), enabled: Boolean(draftId), staleTime: Infinity, gcTime: 0 });
+    // 新建时先用平台推荐方案铺一遍默认值；编辑草稿完全按草稿走，不读推荐。
+    const recommendation = useRecommendedDramaSettingsPreset(!draftId);
+    const recommendationAppliedRef = useRef(false);
+    useEffect(() => {
+        const preset = recommendation.data;
+        if (!preset || draftId || recommendationAppliedRef.current) return;
+        recommendationAppliedRef.current = true;
+        const saved = preset.settings;
+        setEpisodeSeconds(saved.episodeSeconds);
+        setChapterMode(saved.episodeMode ?? "chapter");
+        setGroupSize(saved.chaptersPerEpisode ?? 1);
+        setNovelDialogueMode(saved.novelDialogueMode ?? "verbatim");
+        setReviewMode(saved.reviewMode);
+        setMediaMode(saved.mediaMode);
+        setVideoContinuity(saved.videoContinuity ?? "scene_tail");
+        setSoundMode(saved.soundMode ?? "as_written");
+        setStoryboard(saved.storyboard);
+        setBibleSkill(saved.bibleSkill);
+        setPlanSkill(saved.planSkill);
+        setScriptSkill(saved.scriptSkill);
+        setPromptSkill(saved.promptSkill);
+        // 预算按推荐方案重新报价，别沿用推荐到来前按默认设置算出来的数。
+        setBudgetCredits(null);
+    }, [draftId, recommendation.data]);
     const hydratedRef = useRef("");
     // 草稿选章要等原文按回填的分集方式拆好章后才能对上，先记下来，拆章结果出来后再套用。
     const pendingSelectionRef = useRef<{ indexes: number[]; count: number } | null>(null);
@@ -363,6 +404,9 @@ export default function DramaCreatePage() {
         setTextThinking(saved.textThinking || {});
         setVideoResolution(saved.videoResolution || undefined);
         if (saved.models) setModels(saved.models);
+        if (saved.concurrency) setConcurrency(saved.concurrency);
+        if (saved.referenceLimit) setReferenceLimit(saved.referenceLimit);
+        if (saved.worldNotes) setWorldNotes(saved.worldNotes);
         if (saved.assets) setAssetDraft(saved.assets);
         setBudgetCredits(Math.ceil(draft.budgetMicrocredits / 1_000_000));
         pendingSelectionRef.current = { indexes: draft.selectedChapters, count: draft.chapterCount };
@@ -580,6 +624,15 @@ export default function DramaCreatePage() {
                                     <span className="drama-hub-hero-mark">AI</span> 短剧创作
                                 </h1>
                                 <p>一句话立项，从小说到成片，一个人跑完整条流水线。</p>
+                                {!draftId && recommendation.data ? <p className="text-[var(--fs-micro)] text-foreground/50">平台推荐 · {recommendation.data.name}</p> : null}
+                                {!draftId && recommendation.isError ? (
+                                    <div role="alert" className="mt-4 flex flex-wrap items-center gap-3 text-[var(--fs-tiny)] text-foreground/60">
+                                        <span>平台推荐方案暂时不可用，立项后按默认设置继续。</span>
+                                        <Button size="small" onClick={() => void recommendation.refetch()}>
+                                            重新读取
+                                        </Button>
+                                    </div>
+                                ) : null}
                             </header>
 
                             {/* 2. 单卡双 Tab：一句话立项 / 导入剧本 */}
@@ -719,6 +772,9 @@ export default function DramaCreatePage() {
                             }}
                         />
                         <strong className="m-0 flex items-center text-sm font-semibold leading-none text-foreground">{draftId ? "编辑草稿" : "新建短剧"}</strong>
+                        {!draftId && recommendation.data ? (
+                            <span className="rounded-full border border-[var(--workspace-border)] px-2 py-0.5 text-[var(--fs-micro)] text-foreground/60">平台推荐 · {recommendation.data.name}</span>
+                        ) : null}
                         <Button size="small" type="text" className="!ml-auto text-xs text-muted-foreground hover:text-foreground" onClick={reset}>
                             换素材
                         </Button>
@@ -808,6 +864,14 @@ export default function DramaCreatePage() {
                             ) : null}
                         </div>
                     </section>
+                    {!draftId && recommendation.isError ? (
+                        <div role="alert" className="flex flex-wrap items-center gap-3 rounded-[var(--r-sm)] border border-[var(--workspace-border)] px-3 py-2 text-[var(--fs-tiny)] text-foreground/70">
+                            <span>平台推荐方案暂时不可用，当前按默认设置继续，也可以重试。</span>
+                            <Button size="small" onClick={() => void recommendation.refetch()}>
+                                重新读取
+                            </Button>
+                        </div>
+                    ) : null}
                     <DramaStylePicker value={styleId} onChange={setStyleId} disabled={create.isPending} />
                     <section>
                         <div className="drama-section-title">
@@ -817,8 +881,21 @@ export default function DramaCreatePage() {
                         <DramaTextSteps
                             models={resolvedModels}
                             onModelsChange={(patch) => setModels((current) => ({ ...current, ...patch }))}
-                            skills={{ bible: bibleSkill, script: scriptSkill, prompt: promptSkill }}
-                            onSkillChange={(step, value) => (step === "bible" ? setBibleSkill(value) : step === "script" ? setScriptSkill(value) : setPromptSkill(value))}
+                            skills={{ bible: bibleSkill, plan: planSkill, script: scriptSkill, prompt: promptSkill }}
+                            onSkillChange={(step, value) => {
+                                // 清空（undefined）要记成 null：草稿里原有的技能才会真的被撤掉。
+                                const next = value ?? null;
+                                if (step === "bible") setBibleSkill(next);
+                                else if (step === "plan") setPlanSkill(next);
+                                else if (step === "script") setScriptSkill(next);
+                                else setPromptSkill(next);
+                            }}
+                            onDirectorPreset={(preset) => {
+                                if (preset.bible) setBibleSkill(preset.bible);
+                                if (preset.plan) setPlanSkill(preset.plan);
+                                if (preset.script) setScriptSkill(preset.script);
+                                if (preset.prompt) setPromptSkill(preset.prompt);
+                            }}
                             textThinking={textThinking}
                             onThinkingChange={(step, level) => setTextThinking((current) => ({ ...current, [step]: level === "auto" ? undefined : level }))}
                         />
@@ -829,7 +906,12 @@ export default function DramaCreatePage() {
                             <span>参考图是每个镜头保持人物一致的锚点；角色、道具、场景可以用不同的图片模型与分辨率，开工后也能在设置里改</span>
                         </div>
                         <div className="grid gap-3">
-                            <DramaAssetImageModels models={resolvedModels} onModelsChange={(patch) => setModels((current) => ({ ...current, ...patch }))} assets={assets} onAssetsChange={setAssetDraft} />
+                            <DramaAssetImageModels
+                                models={resolvedModels}
+                                onModelsChange={(patch) => setModels((current) => ({ ...current, ...patch }))}
+                                resolutions={assets}
+                                onResolutionChange={(field, value) => setAssetDraft((current) => ({ ...(current || assets || {}), [field]: value } as DramaAssetSettings))}
+                            />
                             <AssetSchemePicker value={assets} onChange={setAssetDraft} sample={{ style: style?.prompt || "", characterName: "主角", sceneName: "主场景" }} layout="compact" imageModel={imageOption} />
                         </div>
                     </section>
@@ -847,7 +929,18 @@ export default function DramaCreatePage() {
                         </div>
                         <div className="drama-review-modes" role="radiogroup" aria-label="审阅方式">
                             {REVIEW_MODES.map((mode) => (
-                                <button key={mode.value} type="button" role="radio" aria-checked={reviewMode === mode.value} className="drama-review-mode" onClick={() => setReviewMode(mode.value)}>
+                                <button
+                                    key={mode.value}
+                                    type="button"
+                                    role="radio"
+                                    aria-checked={reviewMode === mode.value}
+                                    className="drama-review-mode"
+                                    onClick={() => {
+                                        setReviewMode(mode.value);
+                                        // 先看样片和全自动都要真的往下生成视频，只有逐集确认留在“先做剧本”。
+                                        setMediaMode(mode.value === "every" ? "manual" : "auto");
+                                    }}
+                                >
                                     <span className="drama-radio" />
                                     <span>
                                         <strong>{mode.title}</strong>
@@ -1022,7 +1115,7 @@ export default function DramaCreatePage() {
                         {estimate?.note ? <div className="text-[var(--fs-micro)] text-foreground/40">{estimate.note}</div> : null}
                         {!selectedIndexes.length ? <div className="text-[var(--fs-tiny)] text-[var(--status-error)]">请至少选择 1 章</div> : null}
                         <Button type="primary" size="large" block icon={<Play className="size-4" />} disabled={!canStart} loading={create.isPending && create.variables === true} onClick={() => create.mutate(true)}>
-                            {mediaMode === "manual" ? "开始改编剧本与分镜" : "开始自动制作"}
+                            {mediaMode === "manual" ? "开始改编剧本与分镜" : reviewMode === "sample" ? "开始制作第 1 集样片" : "开始自动制作"}
                             {reservedCount && selectedIndexes.length ? `（${formatCount(selectedIndexes.length)} 章）` : ""}
                         </Button>
                         <Button size="large" block disabled={!canSaveDraft} loading={create.isPending && create.variables === false} onClick={() => create.mutate(false)}>

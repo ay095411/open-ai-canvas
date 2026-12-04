@@ -459,7 +459,7 @@ export function defaultImageCapabilityConfig(protocol?: ModelProtocol, model = "
 }
 
 export function officialVideoCapabilityPreset(protocol?: ModelProtocol, model = "", release?: ModelProtocolDefinition): VideoCapabilityConfig | undefined {
-    const preset = videoModelPresets.find((entry) => entry.provider === protocol && entry.models.includes(model.trim()));
+    const preset = videoModelPresets.find((entry) => entry.provider === protocol && entry.models.includes(model.trim())) ?? videoModelPresets.find((entry) => entry.provider === protocol && entry.models.includes("*"));
     if (!preset) return undefined;
     const video = structuredClone(preset.video) as VideoCapabilityConfig;
     const modes = release?.videoModes?.[model.trim()];
@@ -598,6 +598,9 @@ export function defaultModelCapabilityConfig(protocol?: ModelProtocol, model = "
         video.references.maxAudios = 5;
         video.references.maxAudioBytes = 15 * 1024 * 1024;
         video.references.maxTotalAudioDurationSeconds = 15;
+        video.references.maxVideos = 5;
+        video.references.maxVideoBytes = 50 * 1024 * 1024;
+        video.references.maxTotalVideoDurationSeconds = 15;
         video.duration = { selection: "range", min: 2, max: 30, step: 1, default: 5 };
         video.resolutions = ["480p", "720p", "1080p"];
     }
@@ -834,7 +837,7 @@ function normalizeRangeDuration(profile: VideoCapabilityConfig, value: number) {
     return min + Math.min(maxStep, Math.max(0, Math.round((clamped - min) / step))) * step;
 }
 
-export function videoDurationOptions(profile: VideoCapabilityConfig) {
+export function videoDurationOptions(profile: Pick<VideoCapabilityConfig, "duration">) {
     if (profile.duration.selection === "enum") return profile.duration.values || [];
     const min = profile.duration.min || 1;
     const max = profile.duration.max || min;

@@ -29,6 +29,7 @@ Grsai 的图片与视频共用 `POST /v1/api/generate`，靠 `model` 区分。�
 | `duration` | 1~15 秒，1080p 下 ≤10 秒 | 2~30 秒 | 4~12 秒 |
 | 参考图上限 | 9 张 | 10 张 | 5 张 |
 | 参考音频上限 | 3 段 | 5 段（每段 ≤15 秒） | 3 段 |
+| 参考视频上限 | **不支持** | 5 段（合计 ≤15 秒，仅 mp4） | **不支持** |
 | `promptSkill` | 支持，默认开启 | **不支持** | **不支持** |
 
 合并成一个协议会出现三种硬伤：给 Wan 3.0 发它不认识的 `promptSkill`、分辨率下拉里缺 `720p` 和 `2k`、把 Wan 的 10 张参考图按 H3 的 9 张拦掉。因此每个模型一个 provider，并在创建前校验 `model` 必须与所选协议一致；选错协议会在本地直接报错，而不是等上游返回一个难读的失败。
@@ -43,6 +44,7 @@ Grsai 的图片与视频共用 `POST /v1/api/generate`，靠 `model` 区分。�
 | `prompt` | string | 是 | `prompt` | 视频提示词；H3 需要分镜级提示词。 |
 | `images` | media[] | 否 | `images` / `firstFrame` / `lastFrame` | 参考图或首尾帧，见互斥规则。 |
 | `audios` | media[] | 否 | `audios` | 参考音频。 |
+| `videos` | media[] | 否 | `videos` | 参考视频，仅 `grsai-wan-video` 支持；最多 5 段、合计 ≤15 秒、仅 mp4，可与参考图和参考音频同时使用。 |
 | `aspectRatio` | string | 是 | `aspectRatio` | 取值见上表。 |
 | `resolution` | string | 是 | `resolution` | 取值见上表。 |
 | `duration` | integer | 是 | `duration` | 取值见上表。 |
@@ -62,6 +64,8 @@ Grsai 的图片与视频共用 `POST /v1/api/generate`，靠 `model` 区分。�
 | 音频 | `audios` 数组 |
 
 只要检测到任一 `first_frame` 或 `last_frame`，插件就不再发送 `images` 与 `audios`。首帧与尾帧必须成对出现，单独给一张会在创建前被拒绝，而不是静默丢弃。
+
+参考视频不受这条互斥限制：`grsai-wan-video` 会把 `videos` 无条件映射成 `[{"url": ...}]`，最多 5 段，超过上限在创建前报错。
 
 ### H3 的宽高换算
 
@@ -116,6 +120,7 @@ Grsai 的图片与视频共用 `POST /v1/api/generate`，靠 `model` 区分。�
 | `create.body.promptSkill` | 仅 `grsai-video`：`{"$coalesce":[{"$ref":"request.providerOptions.grsai-video.promptSkill"},true]}` |
 | `create.body.images` | 无首尾帧时映射参考图 URL 数组，否则省略 |
 | `create.body.audios` | 无首尾帧时映射参考音频 URL 数组，否则省略 |
+| `create.body.videos` | 仅 `grsai-wan-video`：`{"url": <URL>}` 对象数组，无参考视频时省略 |
 | `create.body.firstFrame` | 存在 `first_frame` 时取第一张，否则省略 |
 | `create.body.lastFrame` | 存在 `last_frame` 时取第一张，否则省略 |
 
@@ -965,6 +970,13 @@ Grsai 的图片与视频共用 `POST /v1/api/generate`，靠 `model` 区分。�
             "description": "参考音频，最多 5 段。"
           },
           {
+            "name": "videos",
+            "type": "media[]",
+            "required": false,
+            "mapping": "videos",
+            "description": "参考视频，最多 5 段，仅 mp4，合计不超过 15 秒；与参考图、参考音频可同时使用。"
+          },
+          {
             "name": "aspectRatio",
             "type": "string",
             "required": true,
@@ -1016,19 +1028,6 @@ Grsai 的图片与视频共用 `POST /v1/api/generate`，靠 `model` 区分。�
         "validations": [
           {
             "assert": {
-              "$eq": [
-                {
-                  "$len": {
-                    "$ref": "request.videos"
-                  }
-                },
-                0
-              ]
-            },
-            "message": "Grsai Wan 3.0 不支持参考视频输入"
-          },
-          {
-            "assert": {
               "$lte": [
                 {
                   "$len": {
@@ -1059,6 +1058,19 @@ Grsai 的图片与视频共用 `POST /v1/api/generate`，靠 `model` 区分。�
               ]
             },
             "message": "Grsai Wan 3.0 最多支持 10 张参考图"
+          },
+          {
+            "assert": {
+              "$lte": [
+                {
+                  "$len": {
+                    "$ref": "request.videos"
+                  }
+                },
+                5
+              ]
+            },
+            "message": "Grsai Wan 3.0 最多支持 5 段参考视频"
           },
           {
             "assert": {
@@ -1318,6 +1330,23 @@ Grsai 的图片与视频共用 `POST /v1/api/generate`，靠 `model` 区分。�
                     }
                   },
                   "else": null
+                }
+              }
+            },
+            "videos": {
+              "$omitEmpty": {
+                "$map": {
+                  "from": {
+                    "$sortByOrder": {
+                      "$ref": "request.videos"
+                    }
+                  },
+                  "as": "media",
+                  "in": {
+                    "url": {
+                      "$ref": "media.value"
+                    }
+                  }
                 }
               }
             },

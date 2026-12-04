@@ -74,7 +74,7 @@ describe("responsive workspace shell", () => {
         expect(sidebar).toContain("!teamId ? <WorkspaceSidebarCheckin");
         expect(actions).toContain("creditsEnabled && Boolean(user) && !teamsEnabled");
         expect(actions).toContain("data?.spaces.find((space) => space.teamId === teamId) : data?.personal");
-        expect(actions).toContain("onClick={openTeamInvitations}");
+        expect(actions).toContain("<TeamInvitationTrigger userId={user.id} />");
         expect(actions).toContain("<WorkspaceTopBarQQGroup />");
         const userLayout = readFileSync(resolve(import.meta.dir, "../src/layouts/user-layout.tsx"), "utf8");
         expect(userLayout).not.toContain('document.addEventListener("visibilitychange"');

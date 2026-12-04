@@ -1,13 +1,21 @@
-plugin-packages/*.sh text eol=lf
+# 本文件自身保持 LF，避免 Windows 检出后每次都被报成未暂存修改。
+.gitattributes text eol=lf
 
-# gofmt 的输出固定为 LF；Windows 检出也保持相同字节，避免整库格式误报。
+# 脚本统一 LF：Windows 上 core.autocrlf=true 会把 .sh 检出成 CRLF，容器内执行会报 bad interpreter。
+*.sh text eol=lf
+
+# gofmt 的输出固定为 LF；Windows 编辑器仍按 CRLF 处理，避免整行差异。
 *.go text eol=lf
 
-# 与 web/.prettierrc 的 endOfLine: lf 一致；二进制素材保持原始字节。
+# 与 web/.prettierrc 的 endOfLine: lf 一致；否则禁用 lint 时会报换行符不一致。
 web/** text=auto eol=lf
 
-# 以下路径参与「字节级」校验（golden 快照、策略体积上限、技能脚本哈希），
-# 必须保证 LF：Windows 上 core.autocrlf=true 默认会检出 CRLF，这些测试必然失败。
+# 以下路径参与与「字节级」快照比对（golden 快照、单元快照、接口约定等），
+# 必须保持 LF：Windows 上 core.autocrlf=true 会触发 CRLF，这些测试必然失败。
 backend/internal/app/testdata/** text eol=lf
 backend/internal/prompts/agent-system-policy.md text eol=lf
 backend/builtin/** text eol=lf
+
+# 电商技能快照（licenses/*.txt、packages/*/SKILL.md）与 catalog.json 里的 sha256 是字节级比对，
+# //go:embed 读到的就是工作区原始字节：CRLF 会让后端启动即 panic（电商技能许可校验失败）。
+backend/internal/ecommerceskills/** text eol=lf

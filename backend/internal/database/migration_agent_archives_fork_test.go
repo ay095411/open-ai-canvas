@@ -112,10 +112,12 @@ func TestMigrateForkV111AppendsAgentArchivesWithoutChangingHistory(t *testing.T)
 		t.Fatalf("upgrade fork v111: %v", err)
 	}
 	after := readLedger()
-	if len(after) != len(before)+1 || !reflect.DeepEqual(before, after[:len(before)]) {
+	// The fixture stops at the fork's v111, so the upgrade appends the archive
+	// migration and every migration that now follows it.
+	if len(after) != len(before)+int(CurrentSchemaVersion-111) || !reflect.DeepEqual(before, after[:len(before)]) {
 		t.Fatal("archive upgrade changed an existing migration identity or timestamp")
 	}
-	archiveStep := after[len(after)-1]
+	archiveStep := after[len(before)]
 	if archiveStep.Version != 112 || archiveStep.Name != "cloud_agent_history_archives" || archiveStep.Checksum != "sha256:cloud-agent-history-archives-v110-20261123" {
 		t.Fatalf("archive migration was not appended with its upstream identity: %+v", archiveStep)
 	}
@@ -166,7 +168,7 @@ func TestMigrateForkV111AppendsAgentArchivesWithoutChangingHistory(t *testing.T)
 		t.Fatalf("repeated migration changed ledger bytes: %+v %v", backfilled, err)
 	}
 	status, err := ReadSchemaStatus(db)
-	if err != nil || !status.Ready || status.Current != 112 {
+	if err != nil || !status.Ready || status.Current != CurrentSchemaVersion {
 		t.Fatalf("unexpected archive schema status: %+v %v", status, err)
 	}
 }

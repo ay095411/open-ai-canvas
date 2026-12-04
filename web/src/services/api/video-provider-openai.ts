@@ -2,15 +2,26 @@ import { dataUrlToFile } from "@/lib/image-utils";
 import { modelCapabilityConfigFor, videoResolutionRequest } from "@/lib/model-capabilities";
 import { imageToDataUrl } from "@/services/image-storage";
 import { modelOptionName } from "@/stores/use-config-store";
+import { getMediaBlob } from "@/services/file-storage";
 import type { ReferenceImage } from "@/types/image";
+import type { ReferenceVideo } from "@/types/media";
 
 import { normalizeVideoSeconds, normalizeVideoSize } from "./video-validation";
 import type { RequestOptions, ResolvedAiConfig, ApiVideoResponse, VideoGenerationTask, VideoGenerationTaskState } from "./video-contracts";
 import type { VideoProviderDeps } from "./video-provider-deps";
 
-export async function createOpenAIVideoTask(deps: VideoProviderDeps, config: ResolvedAiConfig, model: string, prompt: string, references: ReferenceImage[], options?: RequestOptions): Promise<VideoGenerationTask> {
+export async function createOpenAIVideoTask(
+    deps: VideoProviderDeps,
+    config: ResolvedAiConfig,
+    model: string,
+    prompt: string,
+    references: ReferenceImage[],
+    videoReferences: ReferenceVideo[] = [],
+    options?: RequestOptions,
+): Promise<VideoGenerationTask> {
     const modelName = modelOptionName(model);
     if (config.interfaceType === "xai-video" || (config.interfaceType !== "newapi" && modelName.toLowerCase().includes("grok"))) {
+        if (videoReferences.length) throw new Error("xAI 视频协议不支持参考视频");
         const images = await Promise.all(references.slice(0, 7).map((image) => imageToDataUrl(image)));
         const seconds = normalizeVideoSeconds(config.videoSeconds);
         const referenceMode = options?.videoEditOperation === "reference_to_video";
@@ -54,6 +65,12 @@ export async function createOpenAIVideoTask(deps: VideoProviderDeps, config: Res
     const files = await Promise.all(references.map(async (image) => dataUrlToFile({ ...image, dataUrl: await imageToDataUrl(image) })));
     const field = config.interfaceType === "newapi" && files.length === 1 ? "input_reference" : "input_reference[]";
     files.forEach((file) => body.append(field, file));
+    // 参考视频只有声明了 maxVideos 的协议（Grsai Wan 3.0 这类任务插件）接收，按 input_video 文件提交，网关再转成上游的 videos 数组。
+    if (videoReferences.length) {
+        if (videoReferences.length > profile.references.maxVideos) throw new Error(`当前视频模型最多发送 ${profile.references.maxVideos} 段参考视频`);
+        const videos = await Promise.all(videoReferences.map(referenceVideoFile));
+        videos.forEach((file) => body.append("input_video[]", file));
+    }
     try {
         const created = deps.response.unwrapVideoResponse(await deps.transport.postForm<ApiVideoResponse>(deps.transport.apiUrl("/videos"), body, options));
         if (!created.id) throw new Error("视频接口没有返回任务 ID");
@@ -78,4 +95,12 @@ export async function pollOpenAIVideoTask(deps: VideoProviderDeps, task: VideoGe
     } catch (error) {
         throw new Error(deps.response.readAxiosError(error, "视频任务查询失败"));
     }
+}
+
+/** 参考视频必须是本机素材：网关要把它读成 Base64 再转发给上游。 */
+async function referenceVideoFile(video: ReferenceVideo): Promise<File> {
+    const inline = video.url?.startsWith("data:") || video.url?.startsWith("blob:");
+    const blob = video.storageKey ? await getMediaBlob(video.storageKey) : inline ? await (await fetch(video.url)).blob() : null;
+    if (!blob) throw new Error("参考视频需要先保存到本机素材库");
+    return new File([blob], video.name || "reference.mp4", { type: video.type || blob.type || "video/mp4" });
 }

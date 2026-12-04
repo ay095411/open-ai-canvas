@@ -51,8 +51,9 @@ export async function createVideoGenerationTask(config: AiConfig, prompt: string
     if (requestConfig.interfaceType !== "newapi" && isSeedanceConfig(requestConfig)) return createSeedanceTask(deps, requestConfig, selectedModel, prompt, references, videoReferences, audioReferences, options);
     // 算力AI 是 JSON 协议：参考素材按 URL/base64 数组提交，不能落到下面的 multipart 兜底。
     if (requestConfig.interfaceType === "suanliai-video") return createSuanliaiVideoTask(deps, requestConfig, selectedModel, prompt, references, videoReferences, audioReferences, options);
-    if (videoReferences.length || audioReferences.length) throw new Error("当前视频接口不支持参考视频或参考音频，请切换到 Seedance 2.0 / 火山 Agent Plan 模型，或移除参考素材");
-    return createOpenAIVideoTask(deps, requestConfig, selectedModel, prompt, references, options);
+    // 参考视频交给具体协议按能力决定：声明了 maxVideos 的（Grsai Wan 3.0 等任务插件）会作为文件提交。
+    if (audioReferences.length) throw new Error("当前视频接口不支持参考音频，请切换到 Seedance 2.0 / 火山 Agent Plan 模型，或移除参考素材");
+    return createOpenAIVideoTask(deps, requestConfig, selectedModel, prompt, references, videoReferences, options);
 }
 
 export async function pollVideoGenerationTask(config: AiConfig, task: VideoGenerationTask, options?: RequestOptions): Promise<VideoGenerationTaskState> {
