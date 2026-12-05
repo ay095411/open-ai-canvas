@@ -1076,8 +1076,10 @@
     color: var(--drama-warn);
 }
 .cut-original {
+    margin-top: var(--space-3);
     border-top: 1px solid var(--drama-line);
-    padding-top: var(--space-2);
+    padding: var(--space-2) var(--space-4);
+    background: var(--background);
 }
 .cut-original summary {
     display: flex;
@@ -1097,7 +1099,7 @@
 .cut-original-body {
     display: grid;
     gap: var(--space-2);
-    padding: var(--space-2) 0;
+    padding: var(--space-2) 0 var(--space-1);
 }
 .cut-original[open] {
     max-height: 42%;
