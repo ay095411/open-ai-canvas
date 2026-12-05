@@ -11,3 +11,9 @@
 .dark .model-tag[data-color="gold"] { --model-tag-ink: #e6cb83; }
 .dark .model-tag[data-color="orange"] { --model-tag-ink: #edb08b; }
 .dark .model-tag[data-color="pink"] { --model-tag-ink: #e8acce; }
+
+/* 模型输入能力：图标 + 上限。低对比、无底色，只作元信息提示。 */
+.model-reference-badges { display: inline-flex; align-items: center; gap: 9px; min-width: 0; font-size: var(--fs-tiny); font-weight: 500; line-height: 1.5; font-variant-numeric: tabular-nums; opacity: 0.92; }
+.model-reference-badge { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
+.model-reference-badge svg { width: 12px; height: 12px; stroke-width: 1.9; opacity: 0.9; }
+.model-reference-count { font-weight: 600; }

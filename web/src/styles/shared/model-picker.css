@@ -897,6 +897,38 @@ html:not(.dark) .creation-home .creation-chat-composer .creation-model-picker.ca
     opacity: 1;
 }
 
+/* 输入能力与自定义标签共用一行，避免每行多出一条色块把列表撑高。 */
+.canvas-model-picker-meta-strip {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 10px;
+    margin-top: 7px;
+}
+
+.canvas-model-picker-meta-strip > .model-tags {
+    margin-top: 0;
+}
+
+/* 输入能力跟在说明右侧（对齐首行），不再单独占一行；窄行时可换行到说明下方。 */
+.canvas-model-picker-body-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 2px 10px;
+    min-width: 0;
+}
+
+.canvas-model-picker-body-row > .canvas-model-picker-description {
+    flex: 1 1 12rem;
+    min-width: 0;
+}
+
+.canvas-model-picker-body-row > .model-reference-badges {
+    flex: 0 0 auto;
+    margin-top: 5px;
+}
+
 /* 积分独立于选中态，金黄色图标与紧凑标签保持常驻可读。 */
 .model-picker-price {
     --model-price-ink: #946900;
