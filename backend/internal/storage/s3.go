@@ -3,6 +3,7 @@ package storage
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -24,6 +25,18 @@ import (
 func ValidateStorageEndpoint(raw string) (*url.URL, error) {
 	parsed, err := outbound.ValidateOutboundURL(raw)
 	if err != nil {
+		// 出站校验错误是稳定的出站类型，必须转成业务错误：否则 handler 无法识别，
+		// 会把「Endpoint 解析到内网」「Endpoint 带路径」这类可修正的输入错误都报成 500。
+		var invalid *outbound.BadRequestError
+		if errors.As(err, &invalid) {
+			message := invalid.Message
+			if strings.Contains(message, "内网") {
+				// 代理 TUN/fake-ip 会把公网域名解析成 198.18/15 + ULA IPv6，命中同样的拦截文案；
+				// 这里给部署者一条可执行出路，而不是让人以为填错了 Endpoint。
+				message = message + "（若本机经代理 TUN/fake-ip 出网，请把该域名加入 CANVAS_ALLOWED_PRIVATE_UPSTREAM_HOSTS）"
+			}
+			return nil, kernel.BadAuthRequest(message)
+		}
 		return nil, err
 	}
 	if parsed.User != nil || parsed.RawQuery != "" || parsed.Fragment != "" || strings.Trim(parsed.Path, "/") != "" {
