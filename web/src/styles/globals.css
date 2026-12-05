@@ -17361,8 +17361,8 @@ html:not(.dark) .app-workspace-shell.is-creation-workspace .app-workspace-stage 
        留出余量，再用 -10px 的负 margin 抵掉多出来的部分（max-width 同步放宽），
        卡片起点位置仍是距轨道 2px，跟改之前一致。 */
     --track-bleed: var(--space-2-half);
-    padding: var(--space-1) var(--space-3);
-    margin: 0 calc(-1 * var(--track-bleed));
+    padding: 10px var(--space-3) var(--space-1);
+    margin: calc(-1 * var(--space-1)) calc(-1 * var(--track-bleed)) 0;
     max-width: calc(100% + 2 * var(--track-bleed));
     overflow-x: auto;
     overscroll-behavior-x: contain;
@@ -18218,6 +18218,11 @@ html:not(.dark) .creation-media-empty {
 }
 .creation-media-actions > span {
     margin-right: 2px;
+}
+/* 结果来源模型标注：与「视频结果」同排弱化展示，历史记录在模型/渠道被删除时回落为原始模型名。 */
+.creation-media-actions .creation-media-model {
+    margin-right: 0;
+    color: var(--creation-faint);
 }
 .creation-media-actions a,
 .creation-media-actions button {
@@ -23132,8 +23137,13 @@ html:not(.dark) .creation-home .creation-user-avatar {
     min-height: 40px;
 }
 .creation-home .creation-thread-composer .creation-reference-track.is-empty {
-    padding-top: 0;
+    /* 空相框带 -3° 倾斜，顶边会探出布局盒约 10px；这条覆盖若把 padding-top 压到
+       10px 以下，顶边会被 overflow-x 轨道裁掉（首页空态主规则同款处理）。
+       负 margin 抵消高度，紧凑布局不变。 */
+    padding-top: 10px;
     padding-bottom: 0;
+    margin-top: calc(-1 * var(--space-1));
+    margin-bottom: 0;
 }
 /* 消息头部状态：生成中 / 重新连接中 / 结果待同步 / 生成失败 / 已停止，分别取对应状态色。 */
 .creation-home .creation-message-state {
