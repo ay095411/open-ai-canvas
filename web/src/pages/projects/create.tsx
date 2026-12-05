@@ -760,10 +760,11 @@ export default function DramaCreatePage() {
             <div className="drama-root drama-compose">
                 {/* 左：小说目录 */}
                 <aside className="drama-compose-novel">
-                    <header className="drama-compose-head">
+                    <header className="drama-compose-head min-w-0">
                         <Button
                             type="text"
                             shape="circle"
+                            className="shrink-0"
                             icon={<ArrowLeft className="size-4" />}
                             aria-label="返回立项页"
                             onClick={() => {
@@ -771,11 +772,13 @@ export default function DramaCreatePage() {
                                 navigate("/projects", { replace: true });
                             }}
                         />
-                        <strong className="m-0 flex items-center text-sm font-semibold leading-none text-foreground">{draftId ? "编辑草稿" : "新建短剧"}</strong>
+                        <strong className="m-0 flex shrink-0 items-center whitespace-nowrap text-sm font-semibold leading-none text-foreground">{draftId ? "编辑草稿" : "新建短剧"}</strong>
                         {!draftId && recommendation.data ? (
-                            <span className="rounded-full border border-[var(--workspace-border)] px-2 py-0.5 text-[var(--fs-micro)] text-foreground/60">平台推荐 · {recommendation.data.name}</span>
+                            <span className="min-w-0 truncate rounded-full border border-[var(--workspace-border)] px-2 py-0.5 text-[var(--fs-micro)] text-foreground/60" title={`平台推荐 · ${recommendation.data?.name ?? ""}`}>
+                                平台推荐 · {recommendation.data.name}
+                            </span>
                         ) : null}
-                        <Button size="small" type="text" className="!ml-auto text-xs text-muted-foreground hover:text-foreground" onClick={reset}>
+                        <Button size="small" type="text" className="!ml-auto shrink-0 whitespace-nowrap text-xs text-muted-foreground hover:text-foreground" onClick={reset}>
                             换素材
                         </Button>
                     </header>
@@ -910,7 +913,7 @@ export default function DramaCreatePage() {
                                 models={resolvedModels}
                                 onModelsChange={(patch) => setModels((current) => ({ ...current, ...patch }))}
                                 resolutions={assets}
-                                onResolutionChange={(field, value) => setAssetDraft((current) => ({ ...(current || assets || {}), [field]: value } as DramaAssetSettings))}
+                                onResolutionChange={(field, value) => setAssetDraft((current) => ({ ...(current || assets || {}), [field]: value }) as DramaAssetSettings)}
                             />
                             <AssetSchemePicker value={assets} onChange={setAssetDraft} sample={{ style: style?.prompt || "", characterName: "主角", sceneName: "主场景" }} layout="compact" imageModel={imageOption} />
                         </div>
