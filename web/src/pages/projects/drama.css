@@ -407,7 +407,7 @@
     font-weight: 600;
 }
 .drama-section-title span {
-    font-size: var(--fs-tiny);
+    font-size: var(--fs-caption);
     color: var(--drama-muted);
 }
 
@@ -6010,23 +6010,23 @@
 }
 .drama-pskill-current > div > strong {
     overflow: hidden;
-    font-size: var(--fs-tiny);
+    font-size: var(--fs-caption);
     font-weight: 600;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 .drama-pskill-current > div > span {
     overflow: hidden;
-    color: var(--drama-faint);
-    font-size: var(--fs-micro);
+    color: var(--drama-muted);
+    font-size: var(--fs-label);
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 .drama-pskill-current.is-empty > span {
     flex: 1;
     min-width: 0;
-    color: var(--drama-faint);
-    font-size: var(--fs-micro);
+    color: var(--drama-muted);
+    font-size: var(--fs-caption);
     line-height: 1.55;
 }
 
@@ -8539,18 +8539,18 @@
 }
 .drama-step-label {
     display: grid;
-    gap: 2px;
+    gap: 4px;
     min-width: 0;
-    padding-top: 20px;
+    padding-top: 22px;
 }
 .drama-step-label strong {
-    font-size: var(--fs-tiny);
+    font-size: var(--fs-body);
     font-weight: 600;
 }
 .drama-step-label small,
 .drama-step-note {
-    color: var(--drama-faint);
-    font-size: var(--fs-micro);
+    color: var(--drama-muted);
+    font-size: var(--fs-caption);
     line-height: 1.5;
 }
 .drama-step-field {
@@ -8560,7 +8560,7 @@
 }
 .drama-step-caption {
     color: var(--drama-muted);
-    font-size: var(--fs-micro);
+    font-size: var(--fs-caption);
 }
 .drama-step-model {
     display: flex;
@@ -8580,16 +8580,16 @@
     align-items: center;
     gap: 4px;
     color: var(--drama-err);
-    font-size: var(--fs-micro);
+    font-size: var(--fs-caption);
 }
 .drama-res-tabs {
     flex-wrap: wrap;
     max-width: 100%;
 }
 .drama-res-tabs .drama-tab {
-    height: 26px;
+    height: 28px;
     padding: 0 10px;
-    font-size: var(--fs-tiny);
+    font-size: var(--fs-caption);
     font-variant-numeric: tabular-nums;
 }
 .drama-pskill.is-compact .drama-pskill-current {
