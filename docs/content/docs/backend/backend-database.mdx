@@ -7,6 +7,16 @@ description: 影策后端核心持久化表与状态边界
 
 本分支保留历史迁移 78 `video_remake`，上游 78–104 对应本地 79–105；fork 自有的 106 之外，上游 105–110 顺延为本地 107–112。已应用迁移的名称、校验值和执行记录保持不变。下文使用本地编号。升级由迁移服务执行，回退代码时不要删除迁移记录或业务表。
 
+## 短剧批产流水线（本地 Schema 122 / 上游 Schema 120）
+
+迁移 `drama_batch_pipeline` 为 `drama_episodes` 增加单集保真标记 `passthrough`，为 `drama_shots` 增加原始镜号 `source_number` 和带索引的撤销截止时间 `delete_after`。原镜号与可重排的 `position` 独立保存。截止时间使用 UTC，调度器在到期后清理镜头，暂停的作品也会清理。
+
+`drama_segments.reference_order_json` 保存按设定或资源 ID 排列的关联项。`drama_jobs.auto_retry`、`retry_limit`、`next_retry_at` 保存当前自动重试次数、此轮上限与最早重发时间。并发、附图配额、默认导入模式与确认偏好保存在作品的 `settings_json`。既有分集继续采用原导入方式，新策略默认重试三次。
+
+前后端与迁移一起升级。关闭自动迁移的实例运行 `migrate-schema up` 和 `migrate-schema verify`。回退前应待延迟删除及重试队列收尾，并使用匹配的应用版本与数据库备份。
+
+## 兑换码单账号限兑与能力池（本地 Schema 113 / 上游 Schema 111）
+
 ## Agent 历史冷热归档（本地 Schema 112 / 上游 Schema 110）
 
 迁移 112 `cloud_agent_history_archives` 追加终态 Agent 历史冷归档表，以及 `cloud_agent_executions.history_compacted`（默认 `false`、带索引）和可空的 `compacted_at`。归档表以 `run_id` 为主键，保存所属 `user_id`、原始/压缩字节数、gzip 二进制正文和创建时间；冷归档不计入热历史额度。统一模型清单与 SQLite → PostgreSQL 复制清单均包含该表，复制时逐字段核对二进制正文。
