@@ -58,7 +58,7 @@ func TestIndexedVideoReferenceSlots(t *testing.T) {
 
 func TestOpenAIVideoReferenceModes(t *testing.T) {
 	adapter := officialPackageAdapter(t, "openai-videos.yingce-plugin", "newapi")
-	images := []MediaReference{{ID: "image-b", URL: "same.png", Order: 2}, {ID: "image-a", URL: "same.png", Order: 1}}
+	images := []MediaReference{{ID: "image-c", URL: "same.png", Order: 3}, {ID: "image-b", URL: "same.png", Order: 2}, {ID: "image-a", URL: "same.png", Order: 1}}
 	for _, entry := range []struct {
 		operation string
 		count     int
@@ -67,7 +67,8 @@ func TestOpenAIVideoReferenceModes(t *testing.T) {
 	}{
 		{"text_to_video", 0, "", false}, {"text_to_video", 1, "", true},
 		{"", 1, "input_reference", false}, {"image_to_video", 1, "input_reference", false},
-		{"", 2, "", true}, {"image_to_video", 2, "", true},
+		{"", 2, "input_reference[]", false}, {"image_to_video", 2, "input_reference[]", false},
+		{"image_to_video", 3, "", true},
 		{"reference_to_video", 1, "input_reference", false}, {"reference_to_video", 2, "input_reference[]", false},
 	} {
 		request := GenerationRequest{Model: "video", Prompt: "prompt", Operation: entry.operation, Images: images[:entry.count]}

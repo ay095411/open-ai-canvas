@@ -23,9 +23,9 @@
 | --- | --- | --- | --- | --- |
 | `model` | string | 是 | `model` | 视频模型 ID。 |
 | `prompt` | string | 是 | `prompt/content/input` | 视频提示词。 |
-| `images` | media[] | 否 | `first/last/reference image` | 显式 role 图片输入。 |
+| `images` | media[] | 否 | `input_reference` / `last_frame` / `input_reference[]` | 显式 role 图片输入，按 role 分成首帧、尾帧和参考图。 |
 | `videos` | media[] | 否 | `reference video` | 参考视频。 |
-| `audios` | media[] | 否 | `reference audio/voice` | 参考音频或音色。 |
+| `audios` | media[] | 否 | `audios` | 参考音频，multipart 文件部分。 |
 | `duration` | integer | 否 | `duration/seconds` | 时长秒数。 |
 | `aspectRatio` | string | 否 | `ratio/aspect_ratio/size` | 画幅比例或尺寸。 |
 | `resolution` | string | 否 | `resolution` | 分辨率档位。 |
@@ -48,11 +48,11 @@
 | `create.body.size` | `{"$omitEmpty":{"$ref":"request.aspectRatio"}}` |
 | `create.body.resolution_name` | `{"$omitEmpty":{"$ref":"request.resolution"}}` |
 | `create.body.variants` | `{"$omitEmpty":{"$ref":"request.providerOptions.newapi.variants"}}` |
-| `create.files[0].name` | `"input_reference"` |
-| `create.files[0].source` | `{"$if":{"condition":{"$eq":[{"$len":{"$filter":{"from":{"$sortByOrder":{"$ref":"request.images"}},"as":"media","where":{"$ne":[{"$ref":"media.role"},"mask"]}}}},1]},"then":{"$filter":{"from":{"$sortByOrder":{"$ref":"request.images"}},"as":"media","where":{"$ne":[{"$ref":"media.role"},"mask"]}}},"else":null}}` |
-| `create.files[0].filename` | `"input-reference.png"` |
-| `create.files[1].name` | `"input_reference[]"` |
-| `create.files[1].source` | `{"$if":{"condition":{"$gt":[{"$len":{"$filter":{"from":{"$sortByOrder":{"$ref":"request.images"}},"as":"media","where":{"$ne":[{"$ref":"media.role"},"mask"]}}}},1]},"then":{"$filter":{"from":{"$sortByOrder":{"$ref":"request.images"}},"as":"media","where":{"$ne":[{"$ref":"media.role"},"mask"]}}},"else":null}}` |
+| `create.files[0].name` | `"input_reference"`（首帧，最多 1 张图片） |
+| `create.files[1].name` | `"last_frame"`（尾帧，最多 1 张图片） |
+| `create.files[2].name` | `"input_reference[]"`（参考图，按 order 顺序可重复） |
+| `create.files[3].name` | `"audios"`（参考音频，按 order 顺序可重复） |
+| `create.files[].source` | 按 `request.images[].role` 与 `request.audios[]` 过滤的数组；完整表达式见下方 Manifest 合同 |
 | `poll.method` | `"GET"` |
 | `poll.path` | `"/v1/videos/{{taskId}}"` |
 | `cancel.method` | `"DELETE"` |
@@ -83,9 +83,25 @@
 
 插件把上游 task/status/text/media/usage 映射为统一结果。临时媒体 URL 标记为 ephemeral，由宿主立即下载持久化。HTTP 错误、业务 code 和 error object 保持失败语义，不包装成成功。
 
+## 图片角色与首尾帧
+
+`images` 按 `role` 拆成三个文件部分，互不重叠：
+
+| role | 上游文件部分 | 说明 |
+| --- | --- | --- |
+| `first_frame` | `input_reference` | 首帧，最多 1 张。 |
+| `last_frame` | `last_frame` | 尾帧，最多 1 张。 |
+| `reference_image` / 未标注 | `input_reference[]` | 参考图，按 order 顺序，可多张。 |
+
+- 单图沿用旧行为：只有 1 张图且没有首帧/尾帧角色时，按 `input_reference` 发送，兼容 Sora 的图生视频。
+- 同时给出首帧和尾帧时，分别写入 `input_reference` 与 `last_frame`，`input_reference[]` 不发送参考图。
+- `audios` 统一映射到同名 multipart 文件部分，顺序沿用 `order`。
+
+`videoReferences.maxImagesByOperation` 中 `image_to_video` 放宽到 2，让首帧加尾帧可以通过宿主校验；`text_to_video` 仍为 0，`reference_to_video` 不限制。
+
 ## 兼容边界
 
-标准图生视频以单个 input_reference 文件发送。兼容网关的模型显式启用 reference_to_video 时支持多图，单图沿用 input_reference，多图按顺序发送所有 input_reference[] 文件。参考上限应按上游配置。
+标准图生视频以单个 `input_reference` 文件发送；多图参考时按顺序发送所有 `input_reference[]` 文件。`last_frame` 与 `audios` 两个文件部分只有上游支持时才应使用：OpenAI 官方 Sora 接口不接受这两个字段，接入兼容网关或本地上游时才有意义。参考上限仍应按上游配置。
 
 <!-- YINGCE_MANIFEST_CONTRACT_START -->
 ## Manifest 完整接口定义
@@ -97,7 +113,7 @@
   "apiVersion": "yingce.plugin/v2",
   "id": "openai-videos",
   "name": "OpenAI Videos / Sora",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "author": "OpenAI / 影策",
   "description": "OpenAI Videos / Sora 独立请求协议插件。",
   "documentation": "<当前插件的完整 documentation，由 README.md 与 docs/interface.md 拼接而成；为避免 JSON 递归，此处不重复展开正文。>",
@@ -141,7 +157,7 @@
           "token": "参考图{n}",
           "maxImagesByOperation": {
             "text_to_video": 0,
-            "image_to_video": 1,
+            "image_to_video": 2,
             "reference_to_video": null
           }
         },
@@ -262,6 +278,166 @@
               "source": {
                 "$if": {
                   "condition": {
+                    "$or": [
+                      {
+                        "$eq": [
+                          {
+                            "$len": {
+                              "$filter": {
+                                "from": {
+                                  "$sortByOrder": {
+                                    "$ref": "request.images"
+                                  }
+                                },
+                                "as": "media",
+                                "where": {
+                                  "$eq": [
+                                    {
+                                      "$ref": "media.role"
+                                    },
+                                    "first_frame"
+                                  ]
+                                }
+                              }
+                            }
+                          },
+                          1
+                        ]
+                      },
+                      {
+                        "$and": [
+                          {
+                            "$eq": [
+                              {
+                                "$len": {
+                                  "$filter": {
+                                    "from": {
+                                      "$sortByOrder": {
+                                        "$ref": "request.images"
+                                      }
+                                    },
+                                    "as": "media",
+                                    "where": {
+                                      "$in": [
+                                        {
+                                          "$ref": "media.role"
+                                        },
+                                        [
+                                          "first_frame",
+                                          "last_frame"
+                                        ]
+                                      ]
+                                    }
+                                  }
+                                }
+                              },
+                              0
+                            ]
+                          },
+                          {
+                            "$eq": [
+                              {
+                                "$len": {
+                                  "$filter": {
+                                    "from": {
+                                      "$sortByOrder": {
+                                        "$ref": "request.images"
+                                      }
+                                    },
+                                    "as": "media",
+                                    "where": {
+                                      "$ne": [
+                                        {
+                                          "$ref": "media.role"
+                                        },
+                                        "mask"
+                                      ]
+                                    }
+                                  }
+                                }
+                              },
+                              1
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  "then": {
+                    "$if": {
+                      "condition": {
+                        "$eq": [
+                          {
+                            "$len": {
+                              "$filter": {
+                                "from": {
+                                  "$sortByOrder": {
+                                    "$ref": "request.images"
+                                  }
+                                },
+                                "as": "media",
+                                "where": {
+                                  "$eq": [
+                                    {
+                                      "$ref": "media.role"
+                                    },
+                                    "first_frame"
+                                  ]
+                                }
+                              }
+                            }
+                          },
+                          1
+                        ]
+                      },
+                      "then": {
+                        "$filter": {
+                          "from": {
+                            "$sortByOrder": {
+                              "$ref": "request.images"
+                            }
+                          },
+                          "as": "media",
+                          "where": {
+                            "$eq": [
+                              {
+                                "$ref": "media.role"
+                              },
+                              "first_frame"
+                            ]
+                          }
+                        }
+                      },
+                      "else": {
+                        "$filter": {
+                          "from": {
+                            "$sortByOrder": {
+                              "$ref": "request.images"
+                            }
+                          },
+                          "as": "media",
+                          "where": {
+                            "$ne": [
+                              {
+                                "$ref": "media.role"
+                              },
+                              "mask"
+                            ]
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "else": null
+                }
+              },
+              "filename": "input-reference.png"
+            },
+            {
+              "name": "last_frame",
+              "source": {
+                "$if": {
+                  "condition": {
                     "$eq": [
                       {
                         "$len": {
@@ -273,11 +449,11 @@
                             },
                             "as": "media",
                             "where": {
-                              "$ne": [
+                              "$eq": [
                                 {
                                   "$ref": "media.role"
                                 },
-                                "mask"
+                                "last_frame"
                               ]
                             }
                           }
@@ -295,47 +471,115 @@
                       },
                       "as": "media",
                       "where": {
-                        "$ne": [
+                        "$eq": [
                           {
                             "$ref": "media.role"
                           },
-                          "mask"
+                          "last_frame"
                         ]
                       }
                     }
                   },
                   "else": null
                 }
-              },
-              "filename": "input-reference.png"
+              }
             },
             {
               "name": "input_reference[]",
               "source": {
                 "$if": {
                   "condition": {
-                    "$gt": [
+                    "$and": [
                       {
-                        "$len": {
-                          "$filter": {
-                            "from": {
-                              "$sortByOrder": {
-                                "$ref": "request.images"
-                              }
-                            },
-                            "as": "media",
-                            "where": {
-                              "$ne": [
-                                {
-                                  "$ref": "media.role"
+                        "$gte": [
+                          {
+                            "$len": {
+                              "$filter": {
+                                "from": {
+                                  "$sortByOrder": {
+                                    "$ref": "request.images"
+                                  }
                                 },
-                                "mask"
+                                "as": "media",
+                                "where": {
+                                  "$not": {
+                                    "$in": [
+                                      {
+                                        "$ref": "media.role"
+                                      },
+                                      [
+                                        "mask",
+                                        "first_frame",
+                                        "last_frame"
+                                      ]
+                                    ]
+                                  }
+                                }
+                              }
+                            }
+                          },
+                          1
+                        ]
+                      },
+                      {
+                        "$not": {
+                          "$and": [
+                            {
+                              "$eq": [
+                                {
+                                  "$len": {
+                                    "$filter": {
+                                      "from": {
+                                        "$sortByOrder": {
+                                          "$ref": "request.images"
+                                        }
+                                      },
+                                      "as": "media",
+                                      "where": {
+                                        "$in": [
+                                          {
+                                            "$ref": "media.role"
+                                          },
+                                          [
+                                            "first_frame",
+                                            "last_frame"
+                                          ]
+                                        ]
+                                      }
+                                    }
+                                  }
+                                },
+                                0
+                              ]
+                            },
+                            {
+                              "$eq": [
+                                {
+                                  "$len": {
+                                    "$filter": {
+                                      "from": {
+                                        "$sortByOrder": {
+                                          "$ref": "request.images"
+                                        }
+                                      },
+                                      "as": "media",
+                                      "where": {
+                                        "$ne": [
+                                          {
+                                            "$ref": "media.role"
+                                          },
+                                          "mask"
+                                        ]
+                                      }
+                                    }
+                                  }
+                                },
+                                1
                               ]
                             }
-                          }
+                          ]
                         }
-                      },
-                      1
+                      }
                     ]
                   },
                   "then": {
@@ -347,16 +591,30 @@
                       },
                       "as": "media",
                       "where": {
-                        "$ne": [
-                          {
-                            "$ref": "media.role"
-                          },
-                          "mask"
-                        ]
+                        "$not": {
+                          "$in": [
+                            {
+                              "$ref": "media.role"
+                            },
+                            [
+                              "mask",
+                              "first_frame",
+                              "last_frame"
+                            ]
+                          ]
+                        }
                       }
                     }
                   },
                   "else": null
+                }
+              }
+            },
+            {
+              "name": "audios",
+              "source": {
+                "$sortByOrder": {
+                  "$ref": "request.audios"
                 }
               }
             }
