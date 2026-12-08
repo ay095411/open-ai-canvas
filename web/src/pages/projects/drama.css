@@ -9209,9 +9209,10 @@ html.dark .drama-hub-console::before {
     padding: 0;
 }
 /* 粘贴正文页贴顶：根容器默认留 16px 上内边距（三栏创作台需要这点呼吸），
-   这一页要让标题直接顶到内容区上缘，所以单独抹掉。 */
-.drama-compose-empty.is-paste {
-    padding-top: 0;
+   这一页要让标题直接顶到内容区上缘，所以只留顶栏那一段净空、不加 16px。
+   选择器带上 .drama-root 是为了压过下面那条立项页的 padding-top（同特异性时它顺序更靠后）。 */
+.drama-root.drama-compose-empty.is-paste {
+    padding-top: var(--workspace-topbar-clearance, 56px);
 }
 
 /* 立项页根容器日夜都透明：日间点阵 / 夜间动态网格都铺在外层 main（.drama-hub-stage）上。
@@ -9220,6 +9221,20 @@ html.dark .drama-hub-console::before {
     background: transparent;
     /* 内容超出一屏时仍可滚动，但不显示右侧滚动条 —— 那条竖条会把点阵背景切出一道硬边。 */
     scrollbar-width: none;
+}
+/* ⚠️ 顶栏留白必须加在「真正滚动」的容器上。
+   globals.css 的 `.app-user-workspace .app-user-content { padding-top: 56px }` 是按
+   「.app-user-content 自己就是滚动容器」设计的，滚上去的内容才能从透明顶栏下方穿过。
+   立项页不是这样：main 是 overflow: visible，滚动的是内层 .drama-root。
+   那 56px 就变成一个不滚动的死留白，把滚动容器整体下压到 y=104 ——
+   内容滚到那里被 overflow 硬切，看起来就是「顶部被挡住了一条」。
+   所以把留白从 main 挪到滚动容器自己身上：静止位置不变，滚起来能穿到顶栏下面。 */
+.app-user-workspace .app-user-content.drama-hub-stage {
+    padding-top: 0;
+}
+.drama-root.drama-compose-empty {
+    padding-top: calc(var(--workspace-topbar-clearance, 56px) + 16px);
+    scroll-padding-top: calc(var(--workspace-topbar-clearance, 56px) + 16px);
 }
 .drama-root.drama-compose-empty::-webkit-scrollbar {
     display: none;
