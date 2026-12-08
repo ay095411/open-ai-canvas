@@ -1217,12 +1217,13 @@
 :root:not([data-skin="longying-ink"]) .app-workspace-shell.is-spatial .ecs-shell {
     background: transparent;
 }
+/* 本地还原（上游 v1.9.2）：流程条 / 空态 / 批量结果不单独描边加毛玻璃。
+   上游这层 1px 描边会在「商品作品」大卡内部再切出两个盒子，视觉上像多了一层边距。 */
 :root:not([data-skin="longying-ink"]) .app-workspace-shell.is-spatial :is(.ecs-composer, .commerce-output-batch, .commerce-flow, .commerce-delivery, .commerce-output-empty) {
-    border: 1px solid color-mix(in srgb, var(--user-border) 72%, transparent);
-    background: color-mix(in srgb, var(--user-surface) 88%, transparent);
-    box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 13%, transparent);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
+    border: 0;
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
 }
 :root:not([data-skin="longying-ink"]) :is(.ecs-kind-switch button.is-active, .ecs-scene[aria-pressed="true"], .ecs-chip[aria-pressed="true"], .ecs-choice[aria-pressed="true"], .ecs-segment button[aria-pressed="true"]) {
     border-color: color-mix(in srgb, var(--workspace-accent) 30%, var(--user-border));
