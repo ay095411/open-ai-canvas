@@ -58,7 +58,7 @@ func TestAnnouncementImageDeletionRechecksLibraryReferences(t *testing.T) {
 						t.Fatal(err)
 					}
 				}
-				job := &model.ResourceDeletionJob{ID: "delete-image", ResourceID: old.ID, UserID: old.UserID}
+				job := []model.ResourceDeletionJob{{ID: "delete-image", ResourceID: old.ID, UserID: old.UserID}}
 				var err error
 				if operation == "replace" {
 					announcement.Title = "Updated"
@@ -139,7 +139,7 @@ func TestAnnouncementImageDeletionMissingResourceIsAtomic(t *testing.T) {
 			if err := db.Delete(&model.Resource{}, "id = ?", old.ID).Error; err != nil {
 				t.Fatal(err)
 			}
-			job := &model.ResourceDeletionJob{ID: "delete-image", ResourceID: old.ID, UserID: old.UserID}
+			job := []model.ResourceDeletionJob{{ID: "delete-image", ResourceID: old.ID, UserID: old.UserID}}
 			var err error
 			draftID := old.ID
 			if operation == "replace" {

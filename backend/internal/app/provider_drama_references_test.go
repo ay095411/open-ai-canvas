@@ -637,7 +637,9 @@ func TestDramaReferencePreviewUsesWorkflowAndOperationContract(t *testing.T) {
 		{"autodl-comfyui", "unknown-workflow", "参考图1入画", "unknown-workflow", nil, 0},
 		{"autodl-comfyui", "unknown-workflow", "人物入画", "unknown-workflow", nil, 0},
 		{"newapi", "video", "参考图7入画", "", nil, 9},
-		{"newapi", "video", "参考图1入画", "未附图", &model.DramaSegment{}, 0},
+		// 上游 #1099 起按插件声明决定尾帧与参考图：newapi（openai-videos）的 image_to_video
+		// 能同时带首帧和 1 张参考图，所以上一段尾帧只占 1 个名额，参考图1 仍发得出去。
+		{"newapi", "video", "参考图1入画", "", &model.DramaSegment{}, 1},
 	} {
 		if err := fake.db.Model(&model.ChannelModel{}).Where("id = ?", "drama-video").Updates(map[string]any{"protocol": test.provider, "provider_model_key": test.modelName}).Error; err != nil {
 			t.Fatal(err)

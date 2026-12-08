@@ -1,0 +1,125 @@
+name: Diagnose backend failures
+
+# 排查专用工作流：把公开仓库里必须登录才能下载的 Actions 日志，换成匿名可读的
+# commit status —— 每个失败用例一条，context 是用例名，description 是失败首行。
+# 只在推送到 diagnose 分支时运行，不影响发布流水线。
+
+on:
+  push:
+    branches:
+      - diagnose
+
+permissions:
+  contents: read
+  statuses: write
+
+jobs:
+  backend-tests:
+    name: Backend tests (${{ matrix.shard }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [app-1, app-2, app-3, app-4, rest]
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_PASSWORD: canvas_test
+          POSTGRES_DB: canvas_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      CANVAS_TEST_POSTGRES_DSN: postgres://postgres:canvas_test@127.0.0.1:5432/canvas_test?sslmode=disable
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+          cache: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.19.0
+          cache: npm
+          cache-dependency-path: backend/agent-runtime/pi/package-lock.json
+      - name: Install Pi Agent runtime dependencies
+        working-directory: backend/agent-runtime/pi
+        run: npm ci --omit=dev --ignore-scripts
+      - name: Test Pi Agent runtime
+        if: matrix.shard == 'rest'
+        working-directory: backend/agent-runtime/pi
+        run: node --test *.test.mjs
+      - name: Checkout Redis source for integration tests
+        uses: actions/checkout@v4
+        with:
+          repository: redis/redis
+          ref: 4d1a341aaf0b96f9d2c43418efac732e31dc28ad
+          path: .local/cache/ci-redis
+          persist-credentials: false
+      - name: Build redis-server for integration tests
+        run: |
+          make -C ../.local/cache/ci-redis -j2 MALLOC=libc BUILD_TLS=no REDIS_CFLAGS= REDIS_LDFLAGS= redis-server
+          install -Dm755 ../.local/cache/ci-redis/src/redis-server "$RUNNER_TEMP/redis/bin/redis-server"
+          echo "$RUNNER_TEMP/redis/bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/redis/bin/redis-server" --version
+      - name: Verify offline installation and inspiration content updates
+        if: matrix.shard == 'rest'
+        working-directory: ${{ github.workspace }}
+        run: GO111MODULE=off go test -count=1 ./docker/inspiration-release
+      - name: Run Go tests
+        id: tests
+        shell: bash
+        env:
+          SHARD: ${{ matrix.shard }}
+          APP_SHARDS: "4"
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/go-tests.jsonl"
+          if [ "$SHARD" = rest ]; then
+            packages=$(go list ./... | grep -vx 'yingce/backend/internal/app')
+            go test -json -timeout=20m $packages | tee "$out"
+            exit 0
+          fi
+          names=$(go test -list '.' ./internal/app | grep -E '^(Test|Example|Fuzz)[A-Za-z0-9_]*$' | sort | awk -v n="$APP_SHARDS" -v i="${SHARD#app-}" '(NR - 1) % n == i - 1')
+          [ -n "$names" ] || { echo "::error::shard $SHARD has no tests"; exit 1; }
+          pattern="^($(printf '%s\n' "$names" | paste -sd'|' -))\$"
+          go test -json -timeout=20m -run "$pattern" ./internal/app | tee "$out"
+      - name: Report failing tests as commit statuses
+        if: failure()
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHARD: ${{ matrix.shard }}
+        run: |
+          set -uo pipefail
+          file="$RUNNER_TEMP/go-tests.jsonl"
+          [ -s "$file" ] || { echo "no test json"; exit 0; }
+          post() {
+            jq -n --arg context "$1" --arg description "$2" \
+              '{state: "failure", context: $context, description: $description}' |
+              curl -sS -o /dev/null -w "%{http_code}\n" -X POST \
+                -H "Authorization: Bearer $GH_TOKEN" \
+                -H "Accept: application/vnd.github+json" \
+                --data @- "https://api.github.com/repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA"
+          }
+          jq -r 'select(.Action == "fail" and (.Test // "") != "")
+                 | [.Test, ((.Output // "") | gsub("\\s+"; " ") | ltrimstr(" "))] | @tsv' "$file" |
+          while IFS=$'\t' read -r test output; do
+            post "${SHARD}/${test:0:90}" "${output:0:135}"
+          done
+          # 包级失败（编译错误）没有 .Test，单独记录一条。
+          jq -r 'select(.Action == "fail" and (.Test // "") == "") | .Package' "$file" | sort -u |
+          while read -r pkg; do
+            detail="$(jq -r --arg pkg "$pkg" 'select(.Package == $pkg and .Action == "output") | .Output' "$file" | grep -E 'cannot|undefined|unknown|error' | head -1)"
+            post "${SHARD}/pkg:${pkg##*/}" "${detail:0:135}"
+          done
