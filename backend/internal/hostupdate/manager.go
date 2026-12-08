@@ -21,6 +21,11 @@ import (
 
 const maxReleaseResponseBytes = 4 << 20
 
+// Config 是 Host Updater 的运行时配置，全部来自 /etc/open-ai-canvas-updater.env。
+//
+// BackupKeep 控制备份保留份数：大于 0 时每次成功备份后只保留最近 N 份（含刚创建的
+// 那份），0 表示不清理，保持引入该选项之前的行为。备份 ZIP 不压缩，单份 2–3 GiB，
+// 不设上限会持续吃盘。
 type Config struct {
 	Repository   string
 	InstallDir   string
@@ -28,6 +33,7 @@ type Config struct {
 	EnvFile      string
 	StateDir     string
 	BackupDir    string
+	BackupKeep   int
 	HealthURL    string
 	GitHubToken  string
 	StableWindow time.Duration
@@ -326,6 +332,10 @@ func (m *Manager) runUpdate(fromVersion, targetVersion string, sources Sources) 
 	m.state.RollbackVersion = fromVersion
 	_ = m.saveStateLocked()
 	m.mu.Unlock()
+
+	// 清理旧备份放在 LastBackup 落盘之后：pruneBackups 依赖 state 判断哪份不能删，
+	// 且它失败只记日志，不能让保留策略阻断正在进行的更新。
+	m.pruneBackups(backup.Path)
 
 	m.setPhase(PhaseMigrating, "执行目标版本数据库迁移")
 	if err := m.composeWithImages(nextCompose, targetVersion, targetImages, m.config.StepTimeout, nil, "run", "--rm", "migrate"); err != nil {

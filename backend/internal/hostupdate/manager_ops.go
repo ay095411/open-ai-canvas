@@ -493,6 +493,58 @@ func (m *Manager) createBackup(version string) (Backup, error) {
 	return Backup{ID: id, Path: path, Checksum: checksum, Size: stat.Size(), CreatedAt: now, Version: version}, nil
 }
 
+// pruneBackups 按 BackupKeep 清理旧备份。
+//
+// current 是刚创建的那份，state.LastBackup 指向的那份同样不删——回滚要按它记录的
+// 路径和校验和取文件。文件名 backup-YYYYMMDD-HHMMSS.zip 是定长零填充，字典序即
+// 时间序，因此不需要解析时间戳，也不受文件 mtime 被改动的影响。
+func (m *Manager) pruneBackups(current string) {
+	if m.config.BackupKeep <= 0 {
+		return
+	}
+	protected := map[string]bool{current: true}
+	m.mu.Lock()
+	if m.state.LastBackup != nil {
+		protected[m.state.LastBackup.Path] = true
+	}
+	m.mu.Unlock()
+
+	entries, err := os.ReadDir(m.config.BackupDir)
+	if err != nil {
+		return
+	}
+	names := make([]string, 0, len(entries))
+	for _, entry := range entries {
+		name := entry.Name()
+		// 只碰本流程产出的归档：同目录下运维放进来的其他文件一律不动。
+		if entry.IsDir() || !strings.HasPrefix(name, "backup-") || !strings.HasSuffix(name, ".zip") {
+			continue
+		}
+		names = append(names, name)
+	}
+	sort.Sort(sort.Reverse(sort.StringSlice(names)))
+
+	kept, removed := 0, 0
+	for _, name := range names {
+		path := filepath.Join(m.config.BackupDir, name)
+		// 受保护的那份即便超出保留数也保留：它的路径已经写进 state，删了回滚就断。
+		if protected[path] || kept < m.config.BackupKeep {
+			kept++
+			continue
+		}
+		if err := os.Remove(path); err == nil {
+			removed++
+		}
+	}
+	if removed == 0 {
+		return
+	}
+	m.mu.Lock()
+	m.appendLogLocked(PhaseBackingUp, fmt.Sprintf("按保留策略清理了 %d 份旧备份，当前保留 %d 份", removed, kept))
+	_ = m.saveStateLocked()
+	m.mu.Unlock()
+}
+
 func writeZipBytes(writer *zip.Writer, name string, data []byte) error {
 	entry, err := writer.CreateHeader(&zip.FileHeader{Name: name, Method: zip.Deflate})
 	if err != nil {

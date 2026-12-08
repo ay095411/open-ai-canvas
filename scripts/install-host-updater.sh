@@ -8,6 +8,9 @@ SOCKET_DIR="${CANVAS_UPDATER_SOCKET_DIR:-/run/open-ai-canvas-updater}"
 UPDATER_BIN="/usr/local/bin/open-ai-canvas-host-updater"
 UPDATER_ENV="/etc/open-ai-canvas-updater.env"
 UPDATER_SERVICE="/etc/systemd/system/open-ai-canvas-updater.service"
+# 备份目录与保留份数在 ensure_token 里解析后写入，install_service 建目录时复用。
+BACKUP_DIR="${CANVAS_UPDATER_BACKUP_DIR:-}"
+BACKUP_KEEP="${CANVAS_UPDATER_BACKUP_KEEP:-}"
 
 fail() {
     printf 'Host Updater 安装失败：%s\n' "$1" >&2
@@ -61,7 +64,7 @@ install_binary() {
 }
 
 ensure_token() {
-    local token temporary
+    local token temporary existing_backup existing_keep
     token="$(sed -n 's/^CANVAS_UPDATER_TOKEN=//p' "${INSTALL_DIR}/.env" | tail -n 1)"
     if [[ -z "$token" ]]; then
         token="$(openssl rand -hex 32)"
@@ -76,18 +79,29 @@ ensure_token() {
         mv "$temporary" "${INSTALL_DIR}/.env"
     fi
     [[ ${#token} -ge 32 ]] || fail "CANVAS_UPDATER_TOKEN 长度不足"
+    # 备份目录解析顺序：显式环境变量 > 已写入的配置 > 安装目录下的默认值。
+    # 中间这层不能省：每次更新会落一份 2–3 GiB 的未压缩 ZIP，运维常把备份迁到
+    # 独立盘（如 /data）。若重装时直接按默认值覆盖，迁移过的设置会被静默抹回
+    # 系统盘，再更新几次就把根分区撑满。
+    existing_backup="$(sed -n 's/^CANVAS_UPDATER_BACKUP_DIR=//p' "$UPDATER_ENV" 2>/dev/null | tail -n 1 || true)"
+    BACKUP_DIR="${CANVAS_UPDATER_BACKUP_DIR:-${existing_backup:-${INSTALL_DIR}/backups}}"
+    # 保留份数同样优先沿用已写入的值，再退回默认 3：备份 ZIP 不压缩，单份 2–3 GiB，
+    # 不设上限迟早把盘写满。0 表示不清理，仍然允许显式关闭。
+    existing_keep="$(sed -n 's/^CANVAS_UPDATER_BACKUP_KEEP=//p' "$UPDATER_ENV" 2>/dev/null | tail -n 1 || true)"
+    BACKUP_KEEP="${CANVAS_UPDATER_BACKUP_KEEP:-${existing_keep:-3}}"
     umask 077
     # CANVAS_UPDATER_REPOSITORY 必须写：更新器用它去查 Release、下载目标 Compose，
     # 并按 owner 拼 ghcr.io/<owner>/... 的镜像引用。不写就退回内置默认值（上游仓库），
     # 在线更新会去拉别人的镜像。
-    printf 'CANVAS_UPDATER_TOKEN=%s\nCANVAS_UPDATER_INSTALL_DIR=%s\nCANVAS_UPDATER_SOCKET=%s/updater.sock\nCANVAS_UPDATER_REPOSITORY=%s\n' \
-        "$token" "$INSTALL_DIR" "$SOCKET_DIR" "$REPOSITORY" > "$UPDATER_ENV"
+    printf 'CANVAS_UPDATER_TOKEN=%s\nCANVAS_UPDATER_INSTALL_DIR=%s\nCANVAS_UPDATER_SOCKET=%s/updater.sock\nCANVAS_UPDATER_REPOSITORY=%s\nCANVAS_UPDATER_BACKUP_DIR=%s\nCANVAS_UPDATER_BACKUP_KEEP=%s\n' \
+        "$token" "$INSTALL_DIR" "$SOCKET_DIR" "$REPOSITORY" "$BACKUP_DIR" "$BACKUP_KEEP" > "$UPDATER_ENV"
 }
 
 install_service() {
     local temporary_service
     install -d -m 0755 "$SOCKET_DIR"
-    install -d -m 0700 /var/lib/open-ai-canvas-updater "${INSTALL_DIR}/backups"
+    # 备份目录可能是独立盘上的自定义路径，统一在这里建出来（ensure_token 已解析）。
+    install -d -m 0700 /var/lib/open-ai-canvas-updater "$BACKUP_DIR"
     temporary_service="$(mktemp)"
     printf '%s\n' \
         '[Unit]' \
@@ -106,7 +120,7 @@ install_service() {
         'PrivateTmp=true' \
         'ProtectHome=true' \
         'ProtectSystem=full' \
-        "ReadWritePaths=${INSTALL_DIR} /var/lib/open-ai-canvas-updater ${SOCKET_DIR} /usr/local/bin" \
+        "ReadWritePaths=${INSTALL_DIR} /var/lib/open-ai-canvas-updater ${SOCKET_DIR} /usr/local/bin ${BACKUP_DIR}" \
         '' \
         '[Install]' \
         'WantedBy=multi-user.target' > "$temporary_service"

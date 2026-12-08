@@ -10,6 +10,7 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"syscall"
 	"time"
@@ -35,6 +36,7 @@ func run(ctx context.Context) error {
 		EnvFile:      env("CANVAS_UPDATER_ENV_FILE", ".env"),
 		StateDir:     env("CANVAS_UPDATER_STATE_DIR", "/var/lib/open-ai-canvas-updater"),
 		BackupDir:    env("CANVAS_UPDATER_BACKUP_DIR", "/opt/open-ai-canvas/backups"),
+		BackupKeep:   envInt("CANVAS_UPDATER_BACKUP_KEEP", 0),
 		HealthURL:    strings.TrimSpace(os.Getenv("CANVAS_UPDATER_HEALTH_URL")),
 		GitHubToken:  strings.TrimSpace(os.Getenv("CANVAS_UPDATER_GITHUB_TOKEN")),
 		StableWindow: envDuration("CANVAS_UPDATER_STABLE_WINDOW", 30*time.Second),
@@ -128,4 +130,16 @@ func envBool(key string, fallback bool) bool {
 	}
 	log.Fatalf("%s 必须是 true 或 false", key)
 	return fallback
+}
+
+func envInt(key string, fallback int) int {
+	value := strings.TrimSpace(os.Getenv(key))
+	if value == "" {
+		return fallback
+	}
+	parsed, err := strconv.Atoi(value)
+	if err != nil || parsed < 0 {
+		log.Fatalf("%s 必须是非负整数", key)
+	}
+	return parsed
 }

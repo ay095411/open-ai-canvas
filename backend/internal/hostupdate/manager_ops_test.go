@@ -10,7 +10,9 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"reflect"
 	"runtime"
+	"sort"
 	"strconv"
 	"strings"
 	"testing"
@@ -269,5 +271,94 @@ func TestDeployComposeAgentVariablesFallbackForLegacyUpdater(t *testing.T) {
 		if !strings.Contains(compose, fallback) {
 			t.Errorf("docker-compose.deploy.yml is missing fallback %s…}", fallback)
 		}
+	}
+}
+
+// writeBackupFixtures 造出指定文件名的假备份，内容无所谓——保留策略只看文件名。
+func writeBackupFixtures(t *testing.T, directory string, names ...string) {
+	t.Helper()
+	for _, name := range names {
+		if err := os.WriteFile(filepath.Join(directory, name), []byte(name), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+func backupFileNames(t *testing.T, directory string) []string {
+	t.Helper()
+	entries, err := os.ReadDir(directory)
+	if err != nil {
+		t.Fatal(err)
+	}
+	names := make([]string, 0, len(entries))
+	for _, entry := range entries {
+		if !entry.IsDir() && strings.HasPrefix(entry.Name(), "backup-") && strings.HasSuffix(entry.Name(), ".zip") {
+			names = append(names, entry.Name())
+		}
+	}
+	sort.Strings(names)
+	return names
+}
+
+func TestPruneBackupsKeepsNewestCopies(t *testing.T) {
+	directory := t.TempDir()
+	writeBackupFixtures(t, directory,
+		"backup-20260101-000000.zip",
+		"backup-20260102-000000.zip",
+		"backup-20260103-000000.zip",
+		"backup-20260104-000000.zip",
+		"backup-20260105-000000.zip",
+	)
+	// 同目录下运维放进来的其他内容不参与清理。
+	other := filepath.Join(directory, "switch-20261026-181651")
+	if err := os.Mkdir(other, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	manager := &Manager{config: Config{BackupDir: directory, BackupKeep: 3, StateDir: t.TempDir()}}
+	manager.pruneBackups(filepath.Join(directory, "backup-20260105-000000.zip"))
+
+	want := []string{
+		"backup-20260103-000000.zip",
+		"backup-20260104-000000.zip",
+		"backup-20260105-000000.zip",
+	}
+	if got := backupFileNames(t, directory); !reflect.DeepEqual(got, want) {
+		t.Fatalf("remaining backups = %v, want %v", got, want)
+	}
+	if _, err := os.Stat(other); err != nil {
+		t.Fatalf("非归档目录被误删：%v", err)
+	}
+}
+
+func TestPruneBackupsDisabledKeepsEverything(t *testing.T) {
+	directory := t.TempDir()
+	writeBackupFixtures(t, directory,
+		"backup-20260101-000000.zip",
+		"backup-20260102-000000.zip",
+		"backup-20260103-000000.zip",
+	)
+	manager := &Manager{config: Config{BackupDir: directory, BackupKeep: 0, StateDir: t.TempDir()}}
+	manager.pruneBackups(filepath.Join(directory, "backup-20260103-000000.zip"))
+
+	if got := backupFileNames(t, directory); len(got) != 3 {
+		t.Fatalf("BackupKeep=0 不应删除任何备份，remaining = %v", got)
+	}
+}
+
+func TestPruneBackupsNeverDeletesLastBackup(t *testing.T) {
+	directory := t.TempDir()
+	writeBackupFixtures(t, directory,
+		"backup-20260101-000000.zip",
+		"backup-20260102-000000.zip",
+		"backup-20260103-000000.zip",
+	)
+	manager := &Manager{config: Config{BackupDir: directory, BackupKeep: 1, StateDir: t.TempDir()}}
+	// state 引用的那份即便比保留窗口更旧也不能删：回滚按这个路径取文件。
+	manager.state.LastBackup = &Backup{Path: filepath.Join(directory, "backup-20260101-000000.zip")}
+	manager.pruneBackups(filepath.Join(directory, "backup-20260103-000000.zip"))
+
+	want := []string{"backup-20260101-000000.zip", "backup-20260103-000000.zip"}
+	if got := backupFileNames(t, directory); !reflect.DeepEqual(got, want) {
+		t.Fatalf("remaining backups = %v, want %v", got, want)
 	}
 }
