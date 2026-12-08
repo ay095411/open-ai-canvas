@@ -13764,20 +13764,15 @@
         padding-block: var(--space-half);
     }
 
-    .canvas-node-reference-chip {
-        position: relative;
-        display: inline-flex;
-        height: var(--canvas-reference-chip-size, 44px);
-        min-width: 0;
-        flex: 0 0 auto;
-        flex-direction: row;
-        align-items: stretch;
-        overflow: visible;
-        border-radius: var(--r-md);
-        background: var(--canvas-composer-control-surface);
-        box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--foreground) 10%, transparent);
-    }
-
+    /* ⚠️ 合并 v1.9.2 时这里被并成了两份规则：本地那份是「横向 pill」（inline-flex + row +
+       height:64px + 表面底 + 内描边），上游 37335da7 起改成了「缩略图在上、名称在下」（column +
+       width 锁死 chip 尺寸）。冲突解决时两份都被保留，属性被拆散成：pill 的固定高 + 列排方向 +
+       chip 自己没拿到 width（width 只落在了 .canvas-node-reference-add 上）。
+       结果 preview 的 width:100% 只能按图片原始宽度解析 → 缩略图被撑成 85×64 的横条，
+       标签被挤到盒子外（y=68 已越界），轨道出现横向滚动条。
+       这里回到上游 37335da7 的形态：chip 宽度锁死 = --canvas-reference-chip-size，
+       高度自适应（64 缩略图 + 4 间隙 + 20 标签 = 88），列排，不再要 pill 的表面底与内描边。 */
+    .canvas-node-reference-chip,
     .canvas-node-reference-add {
         width: var(--canvas-reference-chip-size);
         flex: none;
@@ -13785,18 +13780,20 @@
     }
 
     .canvas-node-reference-chip {
+        position: relative;
         display: flex;
         flex-direction: column;
+        min-width: 0;
         gap: var(--space-1);
     }
 
     .canvas-node-reference-add {
-        height: var(--canvas-reference-chip-size);
-        background: var(--canvas-composer-control-surface);
-
         display: grid;
+        height: var(--canvas-reference-chip-size);
         place-items: center;
-        color: color-mix(in srgb, var(--cn-text) 65%, transparent);
+        background: var(--canvas-composer-control-surface);
+        /* antd reset 未分层，`button { color: inherit }` 会盖掉这里的 + 号颜色（见 label 处说明）。 */
+        color: color-mix(in srgb, var(--cn-text) 65%, transparent) !important;
         transition: background-color var(--motion-instant) ease-out;
     }
 
@@ -13825,14 +13822,14 @@
         inset: var(--space-half) auto auto var(--space-half);
         z-index: 2;
         display: grid;
-        width: 18px;
-        flex: 0 0 18px;
+        width: var(--space-5);
+        height: var(--space-5);
         place-items: center;
         border: 0;
         border-radius: var(--r-xs);
         background: var(--canvas-node-media-label-bg);
         padding: 0;
-        color: var(--color-neutral-0);
+        color: var(--color-neutral-0) !important;
         opacity: 0;
         pointer-events: none;
         cursor: grab;
@@ -13847,7 +13844,12 @@
     .canvas-node-reference-drag-handle:hover,
     .canvas-node-reference-drag-handle:focus-visible {
         background: var(--canvas-composer-control-hover);
-        color: var(--foreground);
+        color: var(--foreground) !important;
+    }
+
+    .canvas-node-reference-drag-handle:focus-visible {
+        outline: var(--stroke-2) solid var(--control-focus-ring);
+        outline-offset: calc(var(--stroke-2) * -1);
     }
 
     .canvas-node-reference-drag-handle:active {
@@ -13861,8 +13863,8 @@
         top: calc(var(--canvas-reference-chip-size) - var(--space-4) - var(--space-half));
         left: var(--space-half);
         display: grid;
-        width: 16px;
-        height: 16px;
+        min-width: var(--space-4);
+        height: var(--space-4);
         place-items: center;
         border-radius: var(--r-xs);
         background: var(--canvas-node-media-label-bg);
@@ -13871,6 +13873,7 @@
         font-size: var(--fs-micro);
         font-weight: 600;
         line-height: 1;
+        font-variant-numeric: tabular-nums;
         pointer-events: none;
     }
 
@@ -13882,7 +13885,7 @@
         flex: none;
         overflow: hidden;
         border: 0;
-        border-radius: 0;
+        border-radius: var(--r-md);
         background: transparent;
         padding: 0;
         cursor: zoom-in;
@@ -13914,6 +13917,10 @@
         opacity: 1;
     }
 
+    /* ⚠️ antd/dist/reset.css 是未分层的 `input, button, select, optgroup, textarea { font-size: inherit; color: inherit }`，
+       未分层 > 任意分层 ⇒ 这里若用普通声明，color / font-size 会被打回「继承 body」：
+       标签变成 16px、取到正文色，在 64px 宽的 chip 里直接溢出（和 canvas-gen-action 同一个坑）。
+       层内的 !important 高于未分层的普通声明，所以这两条必须 !important。 */
     .canvas-node-reference-label {
         display: flex;
         width: 100%;
@@ -13926,9 +13933,10 @@
         border-radius: var(--r-xs);
         background: transparent;
         padding: 0;
-        color: var(--cn-muted);
+        color: var(--cn-muted) !important;
         cursor: pointer;
-        font-size: var(--fs-tiny);
+        font-size: var(--fs-label) !important;
+        font-weight: 500;
         line-height: 1;
         white-space: nowrap;
     }
@@ -13936,7 +13944,7 @@
     .canvas-node-reference-label:hover,
     .canvas-node-reference-label:focus-visible {
         background: var(--canvas-composer-control-hover);
-        color: var(--foreground);
+        color: var(--foreground) !important;
     }
 
     .canvas-node-reference-label:focus-visible {
@@ -13945,7 +13953,7 @@
     }
 
     .canvas-node-reference-label:hover {
-        color: var(--cn-text);
+        color: var(--cn-text) !important;
     }
 
     .canvas-node-reference-remove {
