@@ -341,13 +341,16 @@ func TestProviderDramaReferenceMissingOrUnknownLayoutRejectsBeforeCreate(t *test
 		w.WriteHeader(http.StatusInternalServerError)
 	}))
 	defer server.Close()
+	// openai-videos（newapi）的 image_to_video 声明 2 张（首帧 + 1 张参考图），
+	// 所以超出上限要 3 张；2 张现在是合法的，不再用来触发这条校验。
 	input := dramaReferenceProviderInput("newapi", []providerMedia{
 		{ID: "hero", URL: "https://media.example/hero.png"},
 		{ID: "scene", URL: "https://media.example/scene.png"},
-	}, dramaReferenceBinding{"参考图1", "hero"}, dramaReferenceBinding{"参考图2", "scene"})
+		{ID: "prop", URL: "https://media.example/prop.png"},
+	}, dramaReferenceBinding{"参考图1", "hero"}, dramaReferenceBinding{"参考图2", "scene"}, dramaReferenceBinding{"参考图3", "prop"})
 	input.Config.BaseURL = server.URL
 	input.Metadata["videoEditOperation"] = "image_to_video"
-	if _, err := runVideoTaskForTest(context.Background(), input); err == nil || !strings.Contains(err.Error(), "最多发送 1 张") {
+	if _, err := runVideoTaskForTest(context.Background(), input); err == nil || !strings.Contains(err.Error(), "最多发送 2 张") {
 		t.Fatalf("standard single-image mode must reject extra images: %v", err)
 	}
 	input.Config.InterfaceType = "seedance-mini1"

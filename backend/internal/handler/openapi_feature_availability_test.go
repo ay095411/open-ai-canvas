@@ -16,6 +16,13 @@ func TestOpenAPIFeaturePatchIncludesTeamAndForkSwitches(t *testing.T) {
 		t.Fatalf("feature patch describes %d switches, want %d", len(properties), len(fields))
 	}
 	for _, field := range fields {
+		// homeHallMode 是唯一的字符串开关（inspirations / discover / both），其余都是布尔开关。
+		if field == "homeHallMode" {
+			if libraryOpenAPIAt(t, properties, field, "type") != "string" {
+				t.Errorf("feature %s must be a string switch", field)
+			}
+			continue
+		}
 		if libraryOpenAPIAt(t, properties, field, "type") != "boolean" {
 			t.Errorf("feature %s must be a boolean switch", field)
 		}

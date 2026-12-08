@@ -189,6 +189,10 @@ const runDir = process.env.YINGCE_AGENT_RUN_DIR;
 if (!runDir || ["HOME", "TEMP", "TMP", "TMPDIR"].some(key => process.env[key] !== runDir) || tmpdir() !== runDir) {
   process.stdout.write(JSON.stringify({ event: "runtime_error", message: "runtime directories are not isolated" }) + "\n");
   process.exitCode = 1;
+} else {
+  // Run 要求 EOF 之前先读到 settled（见 TestRunRequiresSettledBeforeEOF），
+  // 隔离正确时也必须报告，否则这条用例会把正常退出当成 unexpected EOF。
+  process.stdout.write(JSON.stringify({ event: "settled" }) + "\n");
 }
 `)
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
