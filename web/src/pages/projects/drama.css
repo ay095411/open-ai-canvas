@@ -9216,12 +9216,14 @@ html.dark .drama-hub-console::before {
 .drama-root.drama-compose-empty {
     background: transparent;
 }
-/* 日间：点阵 + 顶部光晕铺在 main 上，盖过 .app-user-content 的默认不透明底色。 */
-html:not(.dark) .app-user-workspace .app-user-content.drama-hub-stage {
-    background-image:
-        radial-gradient(ellipse 65% 360px at 50% -30px, color-mix(in srgb, var(--workspace-accent) 10%, transparent), transparent 75%),
-        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32'%3E%3Crect x='14' y='14' width='4' height='4' fill='rgba(20,20,20,0.08)'/%3E%3C/svg%3E");
-    background-color: #f8f8fa;
+/* 日间：顶部光晕铺在 main 上，点阵统一由舞台层（.app-workspace-stage）提供，
+   这里不再重复画一遍点阵，避免两层 pattern 因原点不同而显脏。
+   必须 !important + 补 .is-spatial 提高特异性：上游 v1.9.2 的
+   `:root:not([data-skin]) .app-workspace-shell.is-spatial :is(.app-user-content, …) { background: transparent !important }`
+   特异性 0,5,0，会把这里的背景连同光晕一起清成纯色。 */
+html:not(.dark) .app-user-workspace .app-workspace-shell.is-spatial .app-user-content.drama-hub-stage {
+    background-color: transparent !important;
+    background-image: radial-gradient(ellipse 65% 360px at 50% -30px, color-mix(in srgb, var(--workspace-accent) 10%, transparent), transparent 75%) !important;
 }
 /* WorkspacePage 的 main（.app-user-content）默认是不透明页面底色，会把舞台层的
    ShapeGrid 网格整个盖住 —— 夜间立项页放开它，网格（含持续漂移）才能透出来。 */
