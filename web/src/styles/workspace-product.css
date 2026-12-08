@@ -3362,13 +3362,8 @@ html.dark:not([data-skin="longying-ink"]) .creation-aurora-orb {
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
 }
-:root:not([data-skin="longying-ink"]) .app-workspace-shell.is-spatial .studio-band .collection-toolbar {
-    margin: var(--space-4) 0 0;
-    padding: var(--space-2);
-    border-radius: var(--user-radius-control);
-    background: color-mix(in srgb, var(--user-surface) 62%, transparent);
-    box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 10%, transparent);
-}
+/* 本地还原：列表页工具栏（搜索 + 筛选 + 历史）不套白色底板。
+   上游给它加了 padding、圆角与半透明白底 + inset 高光，在页头下方形成一条白色横带。 */
 :root:not([data-skin="longying-ink"]) .app-workspace-shell.is-spatial .canvas-library-page .studio-band {
     padding-bottom: var(--space-3);
 }
