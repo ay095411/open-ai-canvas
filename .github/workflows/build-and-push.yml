@@ -103,6 +103,12 @@ jobs:
           platforms: linux/amd64
           push: true
           tags: ${{ steps.meta.outputs.tags_agent }}
+          # agent 镜像里没有可读的版本信息时，服务器上只能靠 created 时间猜是哪次构建。
+          # 这里与 backend/web 对齐传入构建元信息，由 Dockerfile 写成 OCI labels。
+          build-args: |
+            BUILD_VERSION=${{ steps.meta.outputs.build_version }}
+            BUILD_COMMIT=${{ steps.meta.outputs.commit }}
+            BUILD_TIME=${{ steps.meta.outputs.build_time }}
           cache-from: type=gha,scope=yingce-agent
           cache-to: type=gha,mode=max,scope=yingce-agent
       
