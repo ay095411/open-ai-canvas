@@ -77,7 +77,11 @@ ensure_token() {
     fi
     [[ ${#token} -ge 32 ]] || fail "CANVAS_UPDATER_TOKEN 长度不足"
     umask 077
-    printf 'CANVAS_UPDATER_TOKEN=%s\nCANVAS_UPDATER_INSTALL_DIR=%s\nCANVAS_UPDATER_SOCKET=%s/updater.sock\n' "$token" "$INSTALL_DIR" "$SOCKET_DIR" > "$UPDATER_ENV"
+    # CANVAS_UPDATER_REPOSITORY 必须写：更新器用它去查 Release、下载目标 Compose，
+    # 并按 owner 拼 ghcr.io/<owner>/... 的镜像引用。不写就退回内置默认值（上游仓库），
+    # 在线更新会去拉别人的镜像。
+    printf 'CANVAS_UPDATER_TOKEN=%s\nCANVAS_UPDATER_INSTALL_DIR=%s\nCANVAS_UPDATER_SOCKET=%s/updater.sock\nCANVAS_UPDATER_REPOSITORY=%s\n' \
+        "$token" "$INSTALL_DIR" "$SOCKET_DIR" "$REPOSITORY" > "$UPDATER_ENV"
 }
 
 install_service() {
