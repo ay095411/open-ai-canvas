@@ -1,15 +1,9 @@
 name: Build and Push Docker Images
 
+# 只保留手动触发。部署已经切到 GHCR（.github/workflows/publish-images.yml），
+# 这里构建的 Docker Hub 镜像没有任何环境在用；留在 push 上每次提交都会白跑一遍
+# 全量构建（含 arm64 交叉），纯粹浪费 runner 时间。需要时手动点一下仍然可用。
 on:
-  push:
-    branches:
-      - ui-redesign      # 推送到 ui-redesign 分支时触发
-    paths-ignore:
-      - '**.md'          # 忽略文档变更
-      - 'docs/**'
-  pull_request:
-    branches:
-      - ui-redesign
   workflow_dispatch:      # 允许手动触发
 
 env:
