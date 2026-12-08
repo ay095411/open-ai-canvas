@@ -1,21 +1,41 @@
 import { expect, test } from "bun:test";
-import { videoReferenceCapabilityTag } from "../src/lib/model-tags";
+import { referenceCapabilityItems } from "../src/lib/model-tags";
 
-test("formats video reference limits in image, video, audio order", () => {
+test("lists reference limits in image, video, audio order", () => {
     const examples = [
-        [{ maxImages: 30, maxVideos: 10, maxAudios: 10 }, "图×30 · 视×10 · 音×10"],
-        [{ maxImages: 9, maxVideos: 3, maxAudios: 3 }, "图×9 · 视×3 · 音×3"],
-        [{ maxImages: 30, maxVideos: 0, maxAudios: 0 }, "图×30"],
-        [{ maxImages: 30, maxVideos: 0, maxAudios: 10 }, "图×30 · 音×10"],
+        [
+            { maxImages: 30, maxVideos: 10, maxAudios: 10 },
+            [
+                { kind: "image", count: 30 },
+                { kind: "video", count: 10 },
+                { kind: "audio", count: 10 },
+            ],
+        ],
+        [
+            { maxImages: 9, maxVideos: 3, maxAudios: 3 },
+            [
+                { kind: "image", count: 9 },
+                { kind: "video", count: 3 },
+                { kind: "audio", count: 3 },
+            ],
+        ],
+        [{ maxImages: 30, maxVideos: 0, maxAudios: 0 }, [{ kind: "image", count: 30 }]],
+        [
+            { maxImages: 30, maxVideos: 0, maxAudios: 10 },
+            [
+                { kind: "image", count: 30 },
+                { kind: "audio", count: 10 },
+            ],
+        ],
     ] as const;
 
-    for (const [references, text] of examples) {
-        expect(videoReferenceCapabilityTag(references)).toEqual({ text, color: "green" });
+    for (const [references, items] of examples) {
+        expect(referenceCapabilityItems(references)).toEqual([...items]);
     }
 });
 
 test("omits zero, negative, and non-finite reference limits", () => {
-    expect(videoReferenceCapabilityTag({ maxImages: 0, maxVideos: 0, maxAudios: 0 })).toBeUndefined();
-    expect(videoReferenceCapabilityTag({ maxImages: -1, maxVideos: Number.NaN, maxAudios: Number.POSITIVE_INFINITY })).toBeUndefined();
-    expect(videoReferenceCapabilityTag()).toBeUndefined();
+    expect(referenceCapabilityItems({ maxImages: 0, maxVideos: 0, maxAudios: 0 })).toEqual([]);
+    expect(referenceCapabilityItems({ maxImages: -1, maxVideos: Number.NaN, maxAudios: Number.POSITIVE_INFINITY })).toEqual([]);
+    expect(referenceCapabilityItems()).toEqual([]);
 });

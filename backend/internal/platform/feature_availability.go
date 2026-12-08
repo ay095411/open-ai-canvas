@@ -35,32 +35,47 @@ const (
 	FeatureSiteAssistant         = "siteAssistant"
 	FeatureVideoRemake           = "videoRemake"
 	FeatureGlobalAgent           = "globalAgent"
+
+	HomeHallModeInspirations = "inspirations"
+	HomeHallModeDiscover     = "discover"
+	HomeHallModeBoth         = "both"
 )
 
+func IsValidHomeHallMode(mode string) bool {
+	switch strings.TrimSpace(mode) {
+	case HomeHallModeInspirations, HomeHallModeDiscover, HomeHallModeBoth:
+		return true
+	default:
+		return false
+	}
+}
+
 type FeatureAvailability struct {
-	WelcomeEnabled               bool `json:"welcomeEnabled"`
-	ShortDramaEnabled            bool `json:"shortDramaEnabled"`
-	TaskCenterEnabled            bool `json:"taskCenterEnabled"`
-	CreditsEnabled               bool `json:"creditsEnabled"`
-	TeamsEnabled                 bool `json:"teamsEnabled"`
-	CustomChannelsEnabled        bool `json:"customChannelsEnabled"`
-	FrontendModelsEnabled        bool `json:"frontendModelsEnabled"`
-	PluginCenterEnabled          bool `json:"pluginCenterEnabled"`
-	SystemPluginsVisibleToUsers  bool `json:"systemPluginsVisibleToUsers"`
-	InspirationSourcesVisible    bool `json:"inspirationSourcesVisible"`
-	TimelineTranscriptionEnabled bool `json:"timelineTranscriptionEnabled"`
-	ImageWorkbenchEnabled        bool `json:"imageWorkbenchEnabled"`
-	VideoWorkbenchEnabled        bool `json:"videoWorkbenchEnabled"`
-	EcommerceEnabled             bool `json:"ecommerceEnabled"`
-	EcommerceVideoEnabled        bool `json:"ecommerceVideoEnabled"`
-	SiteAssistantEnabled         bool `json:"siteAssistantEnabled"`
-	VideoRemakeEnabled           bool `json:"videoRemakeEnabled"`
-	GlobalAgentEnabled           bool `json:"globalAgentEnabled"`
+	WelcomeEnabled               bool   `json:"welcomeEnabled"`
+	ShortDramaEnabled            bool   `json:"shortDramaEnabled"`
+	TaskCenterEnabled            bool   `json:"taskCenterEnabled"`
+	CreditsEnabled               bool   `json:"creditsEnabled"`
+	TeamsEnabled                 bool   `json:"teamsEnabled"`
+	CustomChannelsEnabled        bool   `json:"customChannelsEnabled"`
+	FrontendModelsEnabled        bool   `json:"frontendModelsEnabled"`
+	PluginCenterEnabled          bool   `json:"pluginCenterEnabled"`
+	SystemPluginsVisibleToUsers  bool   `json:"systemPluginsVisibleToUsers"`
+	InspirationSourcesVisible    bool   `json:"inspirationSourcesVisible"`
+	TimelineTranscriptionEnabled bool   `json:"timelineTranscriptionEnabled"`
+	ImageWorkbenchEnabled        bool   `json:"imageWorkbenchEnabled"`
+	VideoWorkbenchEnabled        bool   `json:"videoWorkbenchEnabled"`
+	EcommerceEnabled             bool   `json:"ecommerceEnabled"`
+	EcommerceVideoEnabled        bool   `json:"ecommerceVideoEnabled"`
+	SiteAssistantEnabled         bool   `json:"siteAssistantEnabled"`
+	VideoRemakeEnabled           bool   `json:"videoRemakeEnabled"`
+	GlobalAgentEnabled           bool   `json:"globalAgentEnabled"`
+	HomeHallMode                 string `json:"homeHallMode"`
 }
 
 // FeatureAvailabilityPatch contains only the switches explicitly submitted by
 // an administrator. Omitted switches retain their value at commit time.
-type FeatureAvailabilityPatch map[string]bool
+// 值为 bool 的键对应布尔开关，homeHallMode 是唯一的字符串字段。
+type FeatureAvailabilityPatch map[string]any
 
 func (p *FeatureAvailabilityPatch) UnmarshalJSON(data []byte) error {
 	decoder := json.NewDecoder(bytes.NewReader(data))
@@ -85,6 +100,14 @@ func (p *FeatureAvailabilityPatch) UnmarshalJSON(data []byte) error {
 		if err != nil {
 			return err
 		}
+		if key == "homeHallMode" {
+			mode, ok := token.(string)
+			if !ok {
+				return kernel.BadAuthRequest("首页发现板块模式必须使用字符串")
+			}
+			patch[key] = mode
+			continue
+		}
 		enabled, ok := token.(bool)
 		if !ok {
 			return kernel.BadAuthRequest("功能开放配置必须使用布尔值")
@@ -108,7 +131,23 @@ func (p FeatureAvailabilityPatch) apply(value FeatureAvailability) (FeatureAvail
 	if len(p) == 0 {
 		return value, kernel.BadAuthRequest("请至少提交一个功能开放配置")
 	}
-	for key, enabled := range p {
+	for key, raw := range p {
+		if key == "homeHallMode" {
+			mode, ok := raw.(string)
+			if !ok {
+				return value, kernel.BadAuthRequest("首页发现板块模式必须使用字符串")
+			}
+			normalized, err := normalizeHomeHallMode(mode, value.HomeHallMode)
+			if err != nil {
+				return value, err
+			}
+			value.HomeHallMode = normalized
+			continue
+		}
+		enabled, ok := raw.(bool)
+		if !ok {
+			return value, kernel.BadAuthRequest("功能开放配置必须使用布尔值")
+		}
 		var field *bool
 		switch key {
 		case "welcomeEnabled":
@@ -155,6 +194,21 @@ func (p FeatureAvailabilityPatch) apply(value FeatureAvailability) (FeatureAvail
 	return value, nil
 }
 
+// normalizeHomeHallMode 允许管理员省略该字段：空串沿用当前值，非法值直接拒绝。
+func normalizeHomeHallMode(mode string, fallback string) (string, error) {
+	trimmed := strings.TrimSpace(mode)
+	if trimmed == "" {
+		if IsValidHomeHallMode(fallback) {
+			return strings.TrimSpace(fallback), nil
+		}
+		return HomeHallModeInspirations, nil
+	}
+	if !IsValidHomeHallMode(trimmed) {
+		return "", kernel.BadAuthRequest("首页发现板块模式无效")
+	}
+	return trimmed, nil
+}
+
 type PublicFeatureAvailability struct {
 	FeatureAvailability
 	Configured bool      `json:"configured"`
@@ -185,6 +239,7 @@ func DefaultFeatureAvailability() FeatureAvailability {
 		SiteAssistantEnabled:         false,
 		VideoRemakeEnabled:           false,
 		GlobalAgentEnabled:           false,
+		HomeHallMode:                 HomeHallModeInspirations,
 	}
 }
 
@@ -204,7 +259,12 @@ func (s *Service) AdminFeatureAvailability(actor *model.User) (*PublicFeatureAva
 }
 
 func (s *Service) UpdateFeatureAvailability(actor *model.User, value FeatureAvailability) (*PublicFeatureAvailability, error) {
-	return s.mutateFeatureAvailability(actor, func(FeatureAvailability) (FeatureAvailability, error) {
+	return s.mutateFeatureAvailability(actor, func(before FeatureAvailability) (FeatureAvailability, error) {
+		mode, err := normalizeHomeHallMode(value.HomeHallMode, before.HomeHallMode)
+		if err != nil {
+			return value, err
+		}
+		value.HomeHallMode = mode
 		return value, nil
 	})
 }
@@ -371,6 +431,9 @@ func decodeFeatureAvailability(raw string) (FeatureAvailability, error) {
 	value := DefaultFeatureAvailability()
 	if strings.TrimSpace(raw) == "" || json.Unmarshal([]byte(raw), &value) != nil {
 		return FeatureAvailability{}, errors.New("功能开放配置格式无效")
+	}
+	if !IsValidHomeHallMode(value.HomeHallMode) {
+		value.HomeHallMode = HomeHallModeInspirations
 	}
 	return value, nil
 }

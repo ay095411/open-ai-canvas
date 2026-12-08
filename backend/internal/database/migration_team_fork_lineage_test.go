@@ -6,8 +6,8 @@ import (
 )
 
 func TestForkMigrationPlanAppendsTeamSchema(t *testing.T) {
-	if CurrentSchemaVersion != 121 {
-		t.Fatalf("fork schema version = %d, want 121", CurrentSchemaVersion)
+	if CurrentSchemaVersion != 123 {
+		t.Fatalf("fork schema version = %d, want 123", CurrentSchemaVersion)
 	}
 	// These identities have already been published by the fork. New upstream
 	// migrations must append after them, never replace the same version.
@@ -23,7 +23,7 @@ func TestForkMigrationPlanAppendsTeamSchema(t *testing.T) {
 		{Version: 110, Name: "shared_workspace_content", Checksum: "sha256:shared-workspace-content-v108"},
 		{Version: 111, Name: "model_protocol_releases", Checksum: "sha256:model-protocol-releases-v109"},
 		{Version: 112, Name: "cloud_agent_history_archives", Checksum: "sha256:cloud-agent-history-archives-v110-20261123"},
-		// 上游 111-119 顺延 +2 落在 113-121，逐个固定下来，避免下次同步再错位。
+		// 上游 111-120 顺延 +2 落在 113-122，逐个固定下来，避免下次同步再错位。
 		{Version: 113, Name: "redeem_batch_limits_and_capability_pools", Checksum: "sha256:redeem-batch-limits-and-capability-pools-v111-20261125"},
 		{Version: 114, Name: "drama_cast_category", Checksum: "sha256:drama-cast-category-v112"},
 		{Version: 115, Name: "drama_episode_rewrite_review", Checksum: "sha256:drama-episode-rewrite-review-v113"},
@@ -33,6 +33,9 @@ func TestForkMigrationPlanAppendsTeamSchema(t *testing.T) {
 		{Version: 119, Name: "drama_settings_presets", Checksum: "sha256:drama-settings-presets-v117"},
 		{Version: 120, Name: "drama_video_edit_points", Checksum: "sha256:drama-video-edit-points-v118"},
 		{Version: 121, Name: "creative_mcp_market_templates", Checksum: "sha256:creative-mcp-market-templates-v119"},
+		{Version: 122, Name: "drama_batch_pipeline", Checksum: "sha256:drama-batch-pipeline-v120"},
+		// 上游 121 discover_canvases 顺延 +2 落在 123。
+		{Version: 123, Name: "discover_canvases", Checksum: "sha256:discover-canvases-v121-20261205"},
 	}
 	byVersion := make(map[int64]migration, len(schemaMigrations))
 	for _, step := range schemaMigrations {

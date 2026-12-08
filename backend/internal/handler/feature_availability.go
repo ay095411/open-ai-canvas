@@ -21,6 +21,19 @@ func RegisterFeatureAvailabilityRoutes(r *gin.RouterGroup, svc *service.Service)
 		ok(c, gin.H{"welcomeEnabled": setting.WelcomeEnabled})
 	})
 
+	r.GET("/public/home-hall", func(c *gin.Context) {
+		c.Header("Cache-Control", "no-store")
+		setting, err := svc.FeatureAvailability()
+		if err != nil {
+			failService(c, err)
+			return
+		}
+		ok(c, gin.H{
+			"homeHallMode":              setting.HomeHallMode,
+			"inspirationSourcesVisible": setting.InspirationSourcesVisible,
+		})
+	})
+
 	r.GET("/features", func(c *gin.Context) {
 		c.Header("Cache-Control", "no-store")
 		// 公开：功能开关同时决定游客侧栏的菜单显隐，无敏感数据。

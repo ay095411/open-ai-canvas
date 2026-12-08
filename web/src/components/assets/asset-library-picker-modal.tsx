@@ -31,6 +31,12 @@ export const ASSET_PICKER_MEDIA_KIND_LABELS: Record<AssetPickerMediaKind, string
 const DEFAULT_MEDIA_KINDS: AssetPickerMediaKind[] = ["image", "video", "audio"];
 const PICKER_SKELETON_CARDS = 8;
 
+export function officialAssetMediaKind(remoteKind?: string, mediaKind: AssetPickerMediaKind | "all" = "all"): "image" | "video" | undefined {
+    if (remoteKind === "image" || remoteKind === "video") return remoteKind;
+    if (remoteKind) return undefined;
+    return mediaKind === "image" || mediaKind === "video" ? mediaKind : undefined;
+}
+
 export type AssetLibraryPickerItem = {
     id: string;
     title: string;
@@ -73,6 +79,17 @@ export type AssetLibraryPickerFolder = {
     parentId?: string;
     name: string;
 };
+
+/** 列表与来源角标共用筛选，远端失败降级时仍保留分类、类型和文件夹边界。 */
+export function filterPickerItems(items: AssetLibraryPickerItem[], category: string, folderId: string, keyword: string, mediaKind?: string) {
+    const query = keyword.trim().toLowerCase();
+    return items.filter((item) => {
+        if (category === "archived" ? !item.archived : item.archived || (category !== "all" && item.category !== category)) return false;
+        if (mediaKind && mediaKind !== "all" && pickerItemMediaKind(item) !== mediaKind) return false;
+        if (folderId !== "all" && (item.folderId || "") !== folderId) return false;
+        return !query || [item.title, item.searchText || "", item.description || ""].join(" ").toLowerCase().includes(query);
+    });
+}
 
 type AssetPickerSurfaceTone = "light" | "dark";
 
@@ -225,7 +242,9 @@ export function AssetLibraryPickerModal({
     const [importedOfficialIds, setImportedOfficialIds] = useState<Set<string>>(new Set());
     const [importingOfficialId, setImportingOfficialId] = useState("");
     const remoteEnabled = (remoteLibrary || Boolean(projectId)) && Boolean(userId) && source === "local";
-    const officialEnabled = open && source === "official" && Boolean(userId) && !workspaceTeamId;
+    const officialMediaKind = officialAssetMediaKind(remoteKind, mediaKind);
+    const officialAvailable = !remoteKind || Boolean(officialMediaKind);
+    const officialEnabled = open && source === "official" && Boolean(userId) && officialAvailable;
     useEffect(() => {
         const timer = window.setTimeout(() => setRemoteKeyword(keyword.trim()), 250);
         return () => window.clearTimeout(timer);
@@ -233,20 +252,23 @@ export function AssetLibraryPickerModal({
     useEffect(() => setRemotePage(1), [category, mediaKind, remoteKeyword, isRecycleBin, open]);
     useEffect(() => setOfficialPage(1), [category, mediaKind, remoteKeyword, open]);
     const officialQuery = useQuery({
-        queryKey: ["official-assets-picker", userId, officialPage, officialPageSize, category, mediaKind, remoteKeyword],
+        queryKey: ["official-assets-picker", userId, officialPage, officialPageSize, category, officialMediaKind, remoteKeyword],
         queryFn: ({ signal }) =>
             fetchOfficialAssets(
                 {
                     page: officialPage,
                     pageSize: officialPageSize,
                     q: remoteKeyword || undefined,
-                    mediaType: mediaKind === "all" ? undefined : (mediaKind as "image" | "video" | "audio" | "entity"),
+                    mediaType: officialMediaKind,
                     category: category === "all" || category === "archived" ? undefined : (category as "character" | "environment" | "prop" | "material" | "other"),
                 },
                 signal,
             ),
         enabled: officialEnabled,
-        placeholderData: keepPreviousData,
+        placeholderData: (previous, previousQuery) => {
+            if (previousQuery?.queryKey[1] !== userId) return undefined;
+            return keepPreviousData(previous);
+        },
     });
     // remoteKind 是调用方写死的能力约束；媒体类型筛选只在没有该约束时参与服务端查询。
     const remoteQueryKind = remoteKind || (isRecycleBin || mediaKind === "all" ? undefined : mediaKind);
@@ -319,8 +341,7 @@ export function AssetLibraryPickerModal({
     }, [importedPickerItems, items, uploadedItems]);
     itemsRef.current = allItems;
     const localItems = useMemo(() => allItems.filter((item) => !item.external), [allItems]);
-    // 远端成功且有可展示素材时用远端。真正的空结果保持空列表。
-    // 仅在远端空而本地仍有素材、或远端总数>0 但本页全被排除时回退本地，避免合法空搜索被缓存铺满。
+    // 服务端成功返回空结果也具有权威性，不能用其他分类的缓存覆盖空搜索。
     const remoteTotal = remoteQuery.data?.total ?? 0;
     const remoteReady = remoteEnabled && remoteQuery.isSuccess;
     useEffect(() => {
@@ -440,9 +461,13 @@ export function AssetLibraryPickerModal({
     }, [normalCategories, category, remoteEnabled, remoteQuery.isFetching, remoteQuery.isSuccess]);
 
     useEffect(() => {
+        if (source === "official" && !officialAvailable) {
+            setSource("local");
+            return;
+        }
         if (hasPluginSource || source === "local" || source === "official") return;
         setSource("local");
-    }, [hasPluginSource, source]);
+    }, [hasPluginSource, officialAvailable, source]);
 
     useEffect(() => {
         if (mediaKind === "all" || mediaKindOptions.includes(mediaKind)) return;
@@ -492,6 +517,7 @@ export function AssetLibraryPickerModal({
             setImportedPickerItems((current) => [...current.filter((entry) => entry.id !== pickerItem.id), pickerItem]);
             setImportedOfficialIds((current) => new Set(current).add(item.id));
             setSelected((current) => new Set(multiple ? [...current, pickerItem.id] : [pickerItem.id]));
+            if (remoteEnabled) void remoteQuery.refetch();
             message.success(result.alreadyImported ? "官方素材已在素材库中" : projectId ? "已加入当前项目" : "已加入素材库");
         } catch (reason) {
             setError(reason instanceof Error ? reason.message : "导入官方素材失败");

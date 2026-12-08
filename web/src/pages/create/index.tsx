@@ -102,6 +102,9 @@ import "./creation-login-dialog-pixtv.css";
 import { CreationHistoryConflicts } from "./creation-history-conflicts";
 import { useCreationConversationRoute } from "./use-creation-conversation-route";
 import { trackSiteTrafficAction } from "@/services/site-traffic";
+import { SegmentedControl } from "@/components/ui/base/segmented-control";
+import { getPublicHomeHallConfig } from "@/services/api/auth";
+import type { HomeHallMode } from "@/stores/use-user-store";
 
 const AssetLibraryPickerModal = lazy(() => import("@/components/assets/asset-library-picker-modal").then((module) => ({ default: module.AssetLibraryPickerModal })));
 const loadCreationRuntime = () => import("./creation-runtime");

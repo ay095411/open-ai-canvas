@@ -756,7 +756,7 @@ export default function DramaCreatePage() {
     }
 
     return (
-        <WorkspacePage fluid scroll={false}>
+        <WorkspacePage fluid scroll={false} className="drama-create-page">
             <div className="drama-root drama-compose">
                 {/* 左：小说目录 */}
                 <aside className="drama-compose-novel">

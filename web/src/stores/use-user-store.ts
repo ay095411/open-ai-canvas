@@ -31,6 +31,8 @@ export type RuntimeLimits = {
     recycleBinRetentionDays?: number;
 };
 
+export type HomeHallMode = "inspirations" | "discover" | "both";
+
 export type FeatureAvailability = {
     welcomeEnabled: boolean;
     shortDramaEnabled: boolean;
@@ -48,13 +50,16 @@ export type FeatureAvailability = {
     ecommerceEnabled: boolean;
     ecommerceVideoEnabled: boolean;
     siteAssistantEnabled: boolean;
+    homeHallMode: HomeHallMode;
     configured?: boolean;
     updatedBy?: string;
     updatedAt?: string;
 };
 
-export type FeatureAvailabilityKey = Exclude<keyof FeatureAvailability, "configured" | "updatedBy" | "updatedAt">;
-export type FeatureAvailabilityPatch = Partial<Pick<FeatureAvailability, FeatureAvailabilityKey>>;
+/** 布尔开关键；homeHallMode 是唯一的非布尔字段，单独用 FeatureAvailabilityEditKey 表达。 */
+export type FeatureAvailabilityKey = Exclude<keyof FeatureAvailability, "configured" | "updatedBy" | "updatedAt" | "homeHallMode">;
+export type FeatureAvailabilityEditKey = FeatureAvailabilityKey | "homeHallMode";
+export type FeatureAvailabilityPatch = Partial<Pick<FeatureAvailability, FeatureAvailabilityEditKey>>;
 
 export const defaultFeatureAvailability: FeatureAvailability = {
     welcomeEnabled: true,
@@ -73,6 +78,7 @@ export const defaultFeatureAvailability: FeatureAvailability = {
     ecommerceEnabled: false,
     ecommerceVideoEnabled: false,
     siteAssistantEnabled: false,
+    homeHallMode: "inspirations",
 };
 
 type UserStore = {

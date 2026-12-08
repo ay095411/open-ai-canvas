@@ -50,7 +50,14 @@ function isQueueEntry(value: unknown): value is PendingCanvasProjectAssetLink {
     );
 }
 
-export function createCanvasProjectAssetLinkQueue(storage: Storage, storageKey: string) {
+/** 只要求 await 可用的读写接口：localforage 适配器返回 PromiseLike，不能直接当 DOM Storage 用。 */
+type QueueStorage = {
+    getItem(name: string): string | null | PromiseLike<string | null>;
+    setItem(name: string, value: string): unknown;
+    removeItem(name: string): unknown;
+};
+
+export function createCanvasProjectAssetLinkQueue(storage: QueueStorage, storageKey: string) {
     let tail: Promise<unknown> = Promise.resolve();
 
     function serialize<T>(operation: () => Promise<T>): Promise<T> {

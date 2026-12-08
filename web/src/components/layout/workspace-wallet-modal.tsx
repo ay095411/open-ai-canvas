@@ -1,4 +1,4 @@
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { App, Button, Input, Skeleton } from "antd";
 import { ChevronLeft, ChevronRight, CircleAlert, Coins, CreditCard, History, RefreshCw, TicketCheck, WalletCards } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -8,6 +8,8 @@ import { useTranslation } from "react-i18next";
 import { WalletTopupPanel, type TopupCategory } from "@/components/layout/workspace-wallet-topup";
 import { WalletHistoryRow } from "@/components/layout/workspace-wallet-history-row";
 import { usePaymentOrderFlow } from "@/components/payment/use-payment-order-flow";
+import { membershipQueryKey, refreshMembershipAccess, useMembershipBoundary } from "@/components/payment/membership";
+import { getMembership } from "@/services/api/membership";
 import { PaymentOrdersPanel, paymentOrdersQueryKey } from "@/components/payment/payment-orders-panel";
 import { AppModal } from "@/components/ui/product/app-modal";
 import { formatCredits } from "@/constant/credits";
@@ -23,6 +25,7 @@ import { useUserStore } from "@/stores/use-user-store";
 type WalletModalTab = "topup" | "redeem" | "income" | "history" | "orders";
 
 export function WorkspaceWalletHost() {
+    useMembershipBoundary();
     const creditsEnabled = useUserStore((state) => state.features.creditsEnabled);
     const loggedIn = useUserStore((state) => Boolean(state.user));
     const { pathname, search } = useLocation();
@@ -109,6 +112,9 @@ export function WorkspaceWalletModal({
     const requestSequence = useRef(0);
     const storageQuery = useAccountFileStorageUsage(open);
     const storageMeter = accountStorageMeter(storageQuery.data);
+    const membershipEnd = useUserStore((state) => state.userGroup?.membershipEndsAt);
+    const userId = useUserStore((state) => state.user?.id);
+    const membership = useQuery({ queryKey: [...membershipQueryKey, userId], queryFn: getMembership, enabled: open && (Boolean(membershipEnd) || products.some((item) => item.kind === "membership")) });
 
     const selectedProduct = useMemo(() => products.find((item) => item.id === selectedProductId), [products, selectedProductId]);
     const selectedProvider = useMemo(() => providers.find((item) => item.id === selectedProviderId), [providers, selectedProviderId]);
@@ -174,6 +180,10 @@ export function WorkspaceWalletModal({
     };
 
     const announceGranted = async (order: PaymentOrder) => {
+        if (order.productKind === "membership") {
+            await Promise.all([announceWalletUpdated(), membership.refetch({ throwOnError: true }), refreshMembershipAccess(), queryClient.invalidateQueries({ queryKey: ["drama-models"] })]);
+            return;
+        }
         if (order.productKind === "storage") {
             await queryClient.invalidateQueries({ queryKey: accountFileStorageUsageQueryKey });
             return;
@@ -224,7 +234,8 @@ export function WorkspaceWalletModal({
             message.error(t("account.wallet.productUnavailable"));
             return;
         }
-        await payment.start(selectedProduct.id, selectedProvider.id);
+        // 会员卡按购买时的卡版本下单，避免并发改价后按新版本扣款。
+        await payment.start(selectedProduct.id, selectedProvider.id, undefined, selectedProduct.kind === "membership" ? selectedProduct.updatedAt : undefined);
     };
 
     // 定位到某类套餐：滚动到分组，并在当前选中项不属于该类时改选该类第一个可买套餐。
@@ -336,6 +347,8 @@ export function WorkspaceWalletModal({
                             creating={payment.creating}
                             onPay={() => void startPayment()}
                             onGoRedeem={() => setTab("redeem")}
+                            membership={membership.data}
+                            membershipError={membership.error?.message}
                         />
                     ) : activeTab === "redeem" ? (
                         <div className="workspace-wallet-content is-redeem">

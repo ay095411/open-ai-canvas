@@ -14,6 +14,7 @@ import { WorkspaceStorageLimitNotice } from "@/components/layout/workspace-stora
 import { WorkspaceWalletHost } from "@/components/layout/workspace-wallet-modal";
 import { GenerationSuccessNotifier } from "@/components/layout/generation-success-notifier";
 import { useWorkspaceDocumentTitle } from "@/hooks/use-workspace-document-title";
+import { useMediaQuery } from "@/hooks/use-media-query";
 import { cn } from "@/lib/utils";
 import { isSpatialWorkbenchPath, workspacePagePath } from "@/lib/workspace-routes";
 
@@ -28,6 +29,7 @@ export function AppWorkspaceShell({ children }: { children: ReactNode }) {
     const [desktopSidebarCollapsed, setDesktopSidebarCollapsed] = useState(readWorkspaceSidebarCollapsed);
     const [isMobileViewport, setIsMobileViewport] = useState(() => window.innerWidth < 1024);
     const [paletteOpen, setPaletteOpen] = useState(false);
+    const mobileViewport = useMediaQuery("(max-width: 1023px)");
     useWorkspaceDocumentTitle();
 
     const pagePath = workspacePagePath(pathname);
@@ -66,6 +68,10 @@ export function AppWorkspaceShell({ children }: { children: ReactNode }) {
     };
 
     const collapseDesktopSidebar = () => {
+        if (mobileViewport) {
+            setMobileSidebarExpanded(false);
+            return;
+        }
         setDesktopSidebarCollapsed(true);
         writeWorkspaceSidebarCollapsed(true);
     };

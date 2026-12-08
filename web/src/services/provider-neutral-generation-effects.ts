@@ -30,8 +30,8 @@ type AsyncLock = {
 };
 
 type EffectStorage = {
-    getItem(name: string): string | null | Promise<string | null>;
-    setItem(name: string, value: string): unknown | Promise<unknown>;
+    getItem(name: string): string | null | PromiseLike<string | null>;
+    setItem(name: string, value: string): unknown | PromiseLike<unknown>;
 };
 
 const EFFECT_STORAGE_PREFIX = "yingce:generation-effect:";

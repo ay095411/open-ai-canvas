@@ -1,18 +1,22 @@
 import { Button, Skeleton } from "antd";
-import { Check, Coins, CreditCard, HardDrive, ShoppingBag, TicketCheck } from "lucide-react";
+import { Check, Coins, CreditCard, Crown, Gift, HardDrive, ShieldCheck, ShoppingBag, TicketCheck } from "lucide-react";
 import { useEffect, useRef, type ReactNode } from "react";
 
 import { formatCredits } from "@/constant/credits";
 import { formatStorageCapacity, formatStorageDuration } from "@/lib/account-storage-usage";
 import { cn } from "@/lib/utils";
 import { formatPaymentAmount, type PaymentProvider, type TopupProduct, type TopupProductKind } from "@/services/api/payments";
+import { translate } from "@/i18n";
+import { MembershipSchedule } from "@/components/payment/membership";
+import type { MembershipStatus } from "@/services/api/membership";
 
 import "./workspace-wallet-topup.css";
 
 export type TopupCategory = "all" | TopupProductKind;
 
 const KIND_META: Record<TopupProductKind, { label: string; description: string; icon: typeof Coins }> = {
-    credits: { label: "积分", description: "用于模型生成、Agent 与工具调用，按实际用量扣减。", icon: Coins },
+    membership: { label: "会员卡", description: "按期绑定用户组并赠送积分，支付后立即生效。", icon: Crown },
+    credits: { label: "加油包", description: "用于模型生成、Agent 与工具调用，按实际用量扣减。", icon: Coins },
     storage: { label: "存储空间", description: "扩充素材文件与 Agent 会话附件的总容量，支付后立即生效。", icon: HardDrive },
 };
 
@@ -28,7 +32,47 @@ function productAvailability(product: TopupProduct) {
 
 /** 选中商品的权益摘要，结算栏与卡片共用。 */
 export function topupProductValue(product: TopupProduct) {
+    if (product.kind === "membership") {
+        // 没有赠分的卡不显示「赠 0 积分」，只报时长与用户组。
+        const days = translate("membership.duration", { days: product.membershipDays ?? 0 });
+        const access = translate("membership.access", { group: product.membershipGroup || "" });
+        if (product.creditsMicrocredits > 0) return translate("membership.offer", { days: product.membershipDays ?? 0, group: product.membershipGroup || "", credits: formatCredits(product.creditsMicrocredits, 6) });
+        return `${days} · ${access}`;
+    }
     return product.kind === "storage" ? `+${formatStorageCapacity(product.storageBytes)}` : `${formatCredits(product.creditsMicrocredits, 6)} 积分`;
+}
+
+/** 会员卡用独立的卡面：按时长售卖，赠分只是附加权益。 */
+function MembershipCard({ product, selected, onSelect }: { product: TopupProduct; selected: boolean; onSelect: () => void }) {
+    return (
+        <button type="button" className="wallet-membership-card" data-plan={product.id} aria-pressed={selected} disabled={!product.canPurchase} onClick={onSelect}>
+            <span className="wallet-membership-heading">
+                <span className="wallet-membership-emblem" aria-hidden="true">
+                    <Crown />
+                </span>
+                <strong>{product.name}</strong>
+                <span className="wallet-membership-choice" aria-hidden="true">
+                    {selected && <Check />}
+                </span>
+            </span>
+            <span className="wallet-membership-rate">
+                <b>{formatPaymentAmount(product.amountFen, product.currency)}</b>
+                <span>/ {translate("membership.duration", { days: product.membershipDays ?? 0 })}</span>
+            </span>
+            <span className="wallet-membership-benefits">
+                <span>
+                    <ShieldCheck aria-hidden="true" />
+                    {translate("membership.access", { group: product.membershipGroup || "" })}
+                </span>
+                {product.creditsMicrocredits > 0 ? (
+                    <span>
+                        <Gift aria-hidden="true" />
+                        {translate("membership.cardBonus", { credits: formatCredits(product.creditsMicrocredits, 6) })}
+                    </span>
+                ) : null}
+            </span>
+        </button>
+    );
 }
 
 function ProductCard({ product, selected, onSelect }: { product: TopupProduct; selected: boolean; onSelect: () => void }) {
@@ -65,9 +109,10 @@ function ProductCard({ product, selected, onSelect }: { product: TopupProduct; s
     );
 }
 
-function TopupGroup({ kind, products, selectedProductId, onSelectProduct, aside }: { kind: TopupProductKind; products: TopupProduct[]; selectedProductId: string; onSelectProduct: (id: string) => void; aside?: ReactNode }) {
+function TopupGroup({ kind, products, selectedProductId, onSelectProduct, belowCards }: { kind: TopupProductKind; products: TopupProduct[]; selectedProductId: string; onSelectProduct: (id: string) => void; belowCards?: ReactNode }) {
     const meta = KIND_META[kind];
     const Icon = meta.icon;
+    const Card = kind === "membership" ? MembershipCard : ProductCard;
     return (
         <section className={cn("wallet-topup-group", `is-${kind}`)} data-topup-kind={kind} aria-labelledby={`wallet-topup-group-${kind}`}>
             <header className="wallet-topup-group-head">
@@ -75,24 +120,24 @@ function TopupGroup({ kind, products, selectedProductId, onSelectProduct, aside 
                     <Icon />
                 </span>
                 <div>
-                    <h3 id={`wallet-topup-group-${kind}`}>{meta.label}套餐</h3>
+                    <h3 id={`wallet-topup-group-${kind}`}>{kind === "membership" ? meta.label : `${meta.label}套餐`}</h3>
                     <p title={meta.description}>{meta.description}</p>
                 </div>
-                {aside}
             </header>
             {products.length ? (
                 <div className="wallet-topup-grid">
                     {products.map((product) => (
-                        <ProductCard key={product.id} product={product} selected={selectedProductId === product.id} onSelect={() => onSelectProduct(product.id)} />
+                        <Card key={product.id} product={product} selected={selectedProductId === product.id} onSelect={() => onSelectProduct(product.id)} />
                     ))}
                 </div>
             ) : (
                 // 两个分类的空态保持同一形态：一行主文案 +（存储）一行补充说明，不再给存储单独做图标卡。
                 <div className="wallet-topup-group-empty">
-                    <span>{kind === "storage" ? "当前暂未上架专属扩容套餐" : `暂未上架${meta.label}套餐`}</span>
+                    <span>{kind === "storage" ? "当前暂未上架专属扩容套餐" : kind === "membership" ? "暂无在售会员卡" : `暂未上架${meta.label}套餐`}</span>
                     {kind === "storage" ? <small>账号基础容量可正常使用。如需大容量团队或商业归档存储，可使用卡密兑换或联系管理员。</small> : null}
                 </div>
             )}
+            {belowCards}
         </section>
     );
 }
@@ -110,12 +155,17 @@ export function WalletTopupPanel({
     creating,
     onPay,
     onGoRedeem,
+    membership,
+    membershipError,
 }: {
     loading: boolean;
     products: TopupProduct[];
     providers: PaymentProvider[];
     /** 从容量入口进入时滚动到对应分组；focusToken 变化时重新定位。 */
     focusKind?: TopupProductKind;
+    /** 当前会员时段，用于展示续费接续排期。 */
+    membership?: MembershipStatus;
+    membershipError?: string;
     focusToken?: number;
     selectedProduct?: TopupProduct;
     onSelectProduct: (id: string) => void;
@@ -175,11 +225,12 @@ export function WalletTopupPanel({
     }
 
     const byKind: Record<TopupProductKind, TopupProduct[]> = {
-        credits: products.filter((item) => item.kind !== "storage"),
+        membership: products.filter((item) => item.kind === "membership").sort((a, b) => (a.membershipDays ?? a.sortOrder) - (b.membershipDays ?? b.sortOrder)),
+        credits: products.filter((item) => item.kind === "credits"),
         storage: products.filter((item) => item.kind === "storage"),
     };
     // 只展示有商品的分类；存储分类即使没有商品也保留分组，空态里指引改走卡密兑换或联系管理员。
-    const kinds = (["credits", "storage"] as const).filter((kind) => byKind[kind].length || kind === "storage");
+    const kinds = (["membership", "credits", "storage"] as const).filter((kind) => byKind[kind].length || kind === "storage" || (kind === "membership" && Boolean(membership?.periods.length || membershipError)));
     const selectedKind = selectedProduct ? KIND_META[selectedProduct.kind] : null;
     const SelectedIcon = selectedKind?.icon;
 
@@ -187,7 +238,22 @@ export function WalletTopupPanel({
         <div className="workspace-wallet-content wallet-topup">
             <div ref={groupsRef} className="wallet-topup-groups">
                 {kinds.map((kind) => (
-                    <TopupGroup key={kind} kind={kind} products={byKind[kind]} selectedProductId={selectedProduct?.id || ""} onSelectProduct={onSelectProduct} />
+                    <TopupGroup
+                        key={kind}
+                        kind={kind}
+                        products={byKind[kind]}
+                        selectedProductId={selectedProduct?.id || ""}
+                        onSelectProduct={onSelectProduct}
+                        belowCards={
+                            kind === "membership"
+                                ? membershipError
+                                    ? <p className="wallet-membership-error" role="alert">{membershipError}</p>
+                                    : membership
+                                      ? <MembershipSchedule state={membership} selected={selectedProduct} />
+                                      : null
+                                : null
+                        }
+                    />
                 ))}
             </div>
 

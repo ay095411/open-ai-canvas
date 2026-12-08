@@ -15,9 +15,9 @@ import (
 
 // 本地 78 号迁移是 fork 自有 video_remake，上游同号是 drama_cast_voice_looks，
 // 因此上游 78-104 顺延为 79-105；fork 自有的 inspiration_library 已经占了 106，
-// 上游 105 起再顺延 +2：上游 105-110 落在 107-112，上游 111-119 落在 113-121。
-// 本次继续保留既有迁移记录，并将上游新增批产迁移追加到 122。
-const CurrentSchemaVersion int64 = 122
+// 上游 105 起再顺延 +2：上游 105-110 落在 107-112，上游 111-120 落在 113-122。
+// 本次 fork 自有的 drama_batch_pipeline 占 122，上游新增的 121 discover_canvases 顺延为 123。
+const CurrentSchemaVersion int64 = 123
 
 const baselineSchemaChecksum = "sha256:open-ai-canvas-schema-v1-20260830"
 const schemaMigrationAppliedAtIndexChecksum = "sha256:schema-migrations-applied-at-index-v2-20260830"
@@ -473,6 +473,9 @@ var schemaMigrations = []migration{
 		}
 		return nil
 	}},
+	{version: 123, name: "discover_canvases", checksum: "sha256:discover-canvases-v121-20261205", apply: func(tx *gorm.DB) error {
+		return tx.AutoMigrate(&model.DiscoverCanvas{}, &model.DiscoverCanvasLike{}, &model.DiscoverCanvasClone{})
+	}},
 }
 
 func migrateRedeemBatchLimitsAndCapabilityPools(tx *gorm.DB) error {
@@ -852,6 +855,7 @@ var yingceSchemaMigrations = []migration{
 		return tx.AutoMigrate(&model.OfficialAssetRecommendation{}, &model.OfficialAsset{})
 	}},
 	{version: 4, name: "official_recommendation_consent", checksum: "sha256:official-recommendation-consent-v64-20261031", apply: func(tx *gorm.DB) error { return tx.AutoMigrate(&model.OfficialAssetRecommendation{}) }},
+	{version: 5, name: "membership_cards", checksum: "sha256:yingce-membership-cards-v1", apply: migrateMembershipCards},
 }
 
 // migrateDramaCastVoiceLooks 为短剧设定补角色声音（声音库条目与样本音频）和造型（所属角色、造型名、默认适用章节）。

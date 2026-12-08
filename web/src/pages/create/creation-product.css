@@ -6,6 +6,190 @@
     --home-stage-radial: radial-gradient(ellipse at 68% 12%, rgba(56, 139, 253, 0.07), transparent 38%);
 }
 
+/* Creation-specific geometry & frosted iridescent launchpad. */
+:root:not([data-skin="longying-ink"]) .app-workspace-shell.is-creation-workspace .app-workspace-stage {
+    background: var(--workspace-page) !important;
+}
+:root:not([data-skin="longying-ink"]) .app-workspace-shell.is-creation-workspace .workspace-route-content,
+:root:not([data-skin="longying-ink"]) .app-workspace-shell.is-creation-workspace .creation-home {
+    background: transparent !important;
+}
+:root:not([data-skin="longying-ink"]) .app-workspace-shell.is-creation-workspace .app-workspace-topbar {
+    position: relative;
+    z-index: 20;
+    border-bottom: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    padding-inline: 20px 24px !important;
+}
+:root:not([data-skin="longying-ink"]) .app-workspace-shell.is-creation-workspace .app-workspace-sidebar.is-collapsed ~ .app-workspace-stage .app-workspace-topbar .app-workspace-mobile-menu {
+    display: inline-grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    flex: 0 0 32px;
+    border: 0 !important;
+    border-radius: 999px !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    color: var(--user-ink-muted) !important;
+    opacity: 0.72;
+    transition:
+        background var(--user-motion),
+        color var(--user-motion),
+        opacity var(--user-motion);
+}
+:root:not([data-skin="longying-ink"]) .app-workspace-shell.is-creation-workspace .app-workspace-sidebar.is-collapsed ~ .app-workspace-stage .app-workspace-topbar .app-workspace-mobile-menu:hover {
+    background: color-mix(in srgb, var(--user-ink) 7%, transparent) !important;
+    color: var(--user-ink) !important;
+    opacity: 1;
+}
+:root:not([data-skin="longying-ink"]) .app-workspace-shell.is-creation-workspace .app-workspace-topbar:has(.app-workspace-topbar-extension:empty) .app-workspace-topbar-breadcrumb {
+    opacity: 0;
+    pointer-events: none;
+}
+:root:not([data-skin="longying-ink"]) .app-workspace-shell.is-creation-workspace .app-workspace-topbar-wallet {
+    border: 0 !important;
+    border-radius: 999px !important;
+    padding: 3px 4px 3px 10px !important;
+    background: color-mix(in srgb, var(--user-ink) 5%, transparent) !important;
+    box-shadow: inset 0 1px 0 color-mix(in srgb, #ffffff 10%, transparent) !important;
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+}
+:root:not([data-skin="longying-ink"]) .app-workspace-shell.is-creation-workspace .app-workspace-topbar-credit-pill:hover {
+    background: transparent !important;
+}
+:root:not([data-skin="longying-ink"]) .app-workspace-shell.is-creation-workspace .app-workspace-topbar-topup {
+    border-radius: 999px !important;
+    background: color-mix(in srgb, var(--user-ink) 9%, transparent) !important;
+    color: var(--user-ink) !important;
+    font-weight: 500 !important;
+}
+:root:not([data-skin="longying-ink"]) .app-workspace-shell.is-creation-workspace .app-workspace-topbar-topup:hover {
+    background: color-mix(in srgb, var(--user-ink) 14%, transparent) !important;
+}
+:root:not([data-skin="longying-ink"]) .app-workspace-shell.is-creation-workspace .app-workspace-topbar-wallet + .workspace-topbar-secondary-actions .app-workspace-topbar-utilities::before {
+    display: none !important;
+}
+:root:not([data-skin="longying-ink"]) .app-workspace-shell.is-creation-workspace .app-workspace-topbar-utilities {
+    gap: 2px !important;
+}
+:root:not([data-skin="longying-ink"]) .app-workspace-shell.is-creation-workspace .app-workspace-topbar-utilities .app-workspace-topbar-icon-button,
+:root:not([data-skin="longying-ink"]) .app-workspace-shell.is-creation-workspace .app-workspace-topbar .language-menu-trigger {
+    width: 32px !important;
+    height: 32px !important;
+    border: 0 !important;
+    border-radius: 999px !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    color: var(--user-ink-muted) !important;
+}
+:root:not([data-skin="longying-ink"]) .app-workspace-shell.is-creation-workspace .app-workspace-topbar-utilities .app-workspace-topbar-icon-button:hover,
+:root:not([data-skin="longying-ink"]) .app-workspace-shell.is-creation-workspace .app-workspace-topbar .language-menu-trigger:hover {
+    background: color-mix(in srgb, var(--user-ink) 7%, transparent) !important;
+    color: var(--user-ink) !important;
+}
+:root:not([data-skin="longying-ink"]) .app-workspace-shell.is-creation-workspace .app-workspace-account-trigger {
+    width: 34px !important;
+    height: 34px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 999px !important;
+    background: transparent !important;
+    box-shadow: none !important;
+}
+:root:not([data-skin="longying-ink"]) .app-workspace-shell.is-creation-workspace .app-workspace-account-trigger:hover {
+    background: color-mix(in srgb, var(--user-ink) 7%, transparent) !important;
+}
+:root:not([data-skin="longying-ink"]) .app-workspace-shell.is-creation-workspace .app-workspace-account-trigger :is(span, img) {
+    border-radius: 999px !important;
+}
+:root:not([data-skin="longying-ink"]) .app-workspace-shell.is-creation-workspace .app-workspace-sidebar {
+    border-right: 0 !important;
+    background: color-mix(in srgb, var(--user-page-bg) 82%, transparent) !important;
+    backdrop-filter: blur(28px) saturate(140%);
+    -webkit-backdrop-filter: blur(28px) saturate(140%);
+}
+:root:not([data-skin="longying-ink"]) .app-workspace-shell.is-creation-workspace .app-workspace-sidebar.is-collapsed {
+    width: 64px !important;
+    flex-basis: 64px !important;
+}
+:root:not([data-skin="longying-ink"]) .app-workspace-shell.is-creation-workspace .app-workspace-sidebar-nav {
+    background: transparent !important;
+}
+:root:not([data-skin="longying-ink"]) .app-workspace-shell.is-creation-workspace .app-workspace-sidebar-brand-row.is-collapsed {
+    min-height: 0 !important;
+    padding: 12px 0 4px !important;
+    justify-content: center !important;
+    align-items: center !important;
+    gap: 0 !important;
+}
+:root:not([data-skin="longying-ink"]) .app-workspace-shell.is-creation-workspace .app-workspace-sidebar-brand-row.is-collapsed .app-workspace-sidebar-brand-button {
+    width: 40px;
+    min-height: 40px !important;
+    flex: 0 0 auto !important;
+    justify-content: center !important;
+    padding: 0 !important;
+    border-radius: 12px !important;
+}
+:root:not([data-skin="longying-ink"]) .app-workspace-shell.is-creation-workspace .app-workspace-sidebar-brand-row.is-collapsed .app-workspace-brand-mark {
+    width: 32px !important;
+    height: 32px !important;
+    flex-basis: 32px !important;
+    border-radius: 10px !important;
+}
+:root:not([data-skin="longying-ink"]) .app-workspace-shell.is-creation-workspace .app-workspace-sidebar-brand-row.is-collapsed .app-workspace-brand-toggle {
+    display: none !important;
+}
+:root:not([data-skin="longying-ink"]) .app-workspace-shell.is-creation-workspace .app-workspace-sidebar-scroll-area {
+    scrollbar-width: none;
+}
+:root:not([data-skin="longying-ink"]) .app-workspace-shell.is-creation-workspace .app-workspace-sidebar-scroll-area::-webkit-scrollbar {
+    display: none;
+}
+:root:not([data-skin="longying-ink"]) .app-workspace-shell.is-creation-workspace .app-workspace-sidebar-scroll-area.is-collapsed {
+    padding: 6px 8px 10px !important;
+    gap: 6px !important;
+}
+:root:not([data-skin="longying-ink"]) .app-workspace-shell.is-creation-workspace .app-workspace-sidebar-nav.is-collapsed .app-workspace-sidebar-sections,
+:root:not([data-skin="longying-ink"]) .app-workspace-shell.is-creation-workspace .app-workspace-sidebar-nav.is-collapsed .app-workspace-sidebar-navigation {
+    gap: 4px !important;
+}
+:root:not([data-skin="longying-ink"]) .app-workspace-shell.is-creation-workspace .app-workspace-sidebar-navigation > .app-workspace-nav-group + .app-workspace-nav-group {
+    padding-top: 2px !important;
+    border-top: 0 !important;
+}
+:root:not([data-skin="longying-ink"]) .app-workspace-shell.is-creation-workspace .app-workspace-sidebar-nav.is-collapsed .app-workspace-nav-group {
+    gap: 4px !important;
+}
+:root:not([data-skin="longying-ink"]) .app-workspace-shell.is-creation-workspace .app-workspace-sidebar-nav.is-collapsed .app-workspace-nav-link {
+    width: 48px !important;
+    min-height: 44px !important;
+    border-radius: 12px !important;
+    padding: 4px 2px !important;
+    gap: 2px !important;
+    font-weight: 450 !important;
+    color: color-mix(in srgb, var(--user-ink) 70%, transparent) !important;
+}
+:root:not([data-skin="longying-ink"]) .app-workspace-shell.is-creation-workspace .app-workspace-sidebar-nav.is-collapsed .app-workspace-nav-link.is-active {
+    font-weight: 560 !important;
+}
+:root:not([data-skin="longying-ink"]) .app-workspace-shell.is-creation-workspace .app-workspace-sidebar-nav.is-collapsed .app-workspace-nav-link .app-workspace-nav-icon svg,
+:root:not([data-skin="longying-ink"]) .app-workspace-shell.is-creation-workspace .app-workspace-sidebar-nav.is-collapsed .app-workspace-nav-link .app-workspace-nav-main > svg {
+    width: 17px !important;
+    height: 17px !important;
+}
+:root:not([data-skin="longying-ink"]) .app-workspace-shell.is-creation-workspace .app-workspace-sidebar-nav.is-collapsed .app-workspace-nav-link .app-workspace-nav-title {
+    font-size: 10.5px !important;
+}
+:root:not([data-skin="longying-ink"]) .app-workspace-shell.is-creation-workspace .app-workspace-sidebar-footer {
+    border-top: 0 !important;
+}
+:root:not([data-skin="longying-ink"]) .app-workspace-shell.is-creation-workspace .app-workspace-sidebar-nav.is-collapsed .app-workspace-sidebar-footer {
+    padding: 6px 6px 12px !important;
+}
+
 .dark {
     --home-grid-line: #2f293a;
     --home-grid-hover: #2d2837;
@@ -435,6 +619,214 @@
     outline: 2px solid var(--user-accent);
     outline-offset: 2px;
 }
+/* Agent 入口的提示点：随文字颜色的静态小圆点，不发光、不呼吸。 */
+.creation-mode-spark {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: currentColor;
+    opacity: 0.55;
+}
+/* 首页创作卡：无线条磨砂玻璃工作台，顶部悬浮胶囊模式切换，底部无缝控制坞。 */
+.creation-mode-card {
+    --creation-mode-card-radius: 22px;
+    border: 0;
+    border-radius: var(--creation-mode-card-radius);
+    background: rgba(255, 255, 255, 0.78);
+    backdrop-filter: blur(34px) saturate(160%);
+    -webkit-backdrop-filter: blur(34px) saturate(160%);
+    box-shadow:
+        0 24px 60px rgba(30, 41, 72, 0.085),
+        0 4px 16px rgba(30, 41, 72, 0.04),
+        inset 0 1px 0 rgba(255, 255, 255, 0.92);
+    padding: 14px 16px 12px;
+}
+.dark .creation-mode-card {
+    background: rgba(20, 22, 32, 0.68);
+    box-shadow:
+        0 30px 80px rgba(0, 0, 0, 0.52),
+        inset 0 1px 0 rgba(255, 255, 255, 0.09);
+}
+.creation-mode-card-inner {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+.creation-mode-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 8px;
+}
+.creation-mode-pills {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    flex-wrap: wrap;
+}
+.creation-mode-pill {
+    position: relative;
+    isolation: isolate;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 30px;
+    padding: 0 13px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--user-ink-muted);
+    font-size: 12.5px;
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: color var(--user-motion);
+}
+.creation-mode-pill > svg {
+    width: 14px;
+    height: 14px;
+    stroke-width: 1.8;
+    color: currentColor;
+}
+.creation-mode-pill:hover {
+    color: var(--user-ink);
+}
+.creation-mode-pill[aria-pressed="true"] {
+    color: #1d4ed8;
+    font-weight: 560;
+}
+.dark .creation-mode-pill[aria-pressed="true"] {
+    color: #eef2ff;
+}
+.creation-mode-pill:focus-visible {
+    outline: 2px solid var(--user-accent);
+    outline-offset: 2px;
+}
+.creation-mode-pill-indicator {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: 999px;
+    background: linear-gradient(135deg, rgba(96, 165, 250, 0.2) 0%, rgba(167, 139, 250, 0.15) 100%);
+    box-shadow: none;
+}
+html:not(.dark) .creation-mode-pill-indicator {
+    background: linear-gradient(135deg, rgba(59, 130, 246, 0.12) 0%, rgba(124, 58, 237, 0.09) 100%);
+    box-shadow: none;
+}
+.creation-mode-top-action {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+}
+.creation-mode-panel {
+    --creation-panel-min-height: 8.5rem;
+    min-width: 0;
+}
+.creation-home .creation-mode-card .creation-chat-composer.is-empty {
+    display: flex;
+    flex-direction: column;
+    min-height: var(--creation-panel-min-height);
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    overflow: visible;
+}
+.creation-home .creation-mode-card .creation-chat-composer.is-empty .creation-chat-writing-surface {
+    flex: 1 0 auto;
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 84px;
+    padding: 4px 4px 8px;
+}
+.creation-home .creation-mode-card .creation-chat-composer.is-empty .creation-chat-dock {
+    padding: 4px 0 0 !important;
+    min-height: 36px !important;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 10px;
+}
+.creation-home .creation-mode-card .creation-chat-composer.is-empty .creation-chat-controls {
+    display: flex;
+    flex: 1 1 auto;
+    min-width: 0;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px !important;
+}
+.creation-home .creation-mode-card .creation-chat-control,
+.creation-home .creation-mode-card .creation-voice-trigger.ant-btn {
+    flex: 0 0 auto !important;
+    white-space: nowrap !important;
+    border: 0 !important;
+    border-radius: 999px !important;
+    height: 31px !important;
+    min-height: 31px !important;
+    padding: 0 10px !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    color: var(--user-ink-muted) !important;
+}
+.creation-home .creation-mode-card .creation-chat-control > svg {
+    flex: 0 0 auto;
+    width: 14px;
+    height: 14px;
+}
+.creation-home .creation-mode-card .creation-voice-trigger.ant-btn {
+    width: 31px !important;
+    min-width: 31px !important;
+    padding: 0 !important;
+}
+.creation-home .creation-mode-card .creation-chat-control:hover,
+.creation-home .creation-mode-card .creation-chat-control[aria-expanded="true"],
+.creation-home .creation-mode-card .creation-voice-trigger.ant-btn:hover {
+    background: color-mix(in srgb, var(--user-ink) 6%, transparent) !important;
+    color: var(--user-ink) !important;
+}
+.creation-home .creation-mode-card .creation-model-picker.canvas-composer-model-picker {
+    flex: 0 1 200px !important;
+    width: auto !important;
+    min-width: min(112px, 100%) !important;
+    max-width: min(210px, 100%) !important;
+    overflow: hidden;
+    border: 0 !important;
+    border-radius: 999px !important;
+    height: 31px !important;
+    min-height: 31px !important;
+    padding: 0 11px !important;
+    background: color-mix(in srgb, var(--user-ink) 5%, transparent) !important;
+    box-shadow: none !important;
+    color: var(--user-ink) !important;
+}
+.creation-home .creation-mode-card .creation-model-picker.canvas-composer-model-picker:hover,
+.creation-home .creation-mode-card .creation-model-picker.canvas-composer-model-picker[aria-expanded="true"] {
+    background: color-mix(in srgb, var(--user-ink) 9%, transparent) !important;
+}
+.creation-home .creation-mode-card .creation-submit.ant-btn {
+    flex: 0 0 auto !important;
+}
+.creation-home .creation-mode-card .creation-submit.ant-btn .creation-submit-action {
+    border-radius: 999px !important;
+    padding: 0 16px 0 14px !important;
+}
+.creation-home .creation-mode-card .creation-submit.ant-btn:disabled .creation-submit-action {
+    opacity: 0.72 !important;
+}
+.creation-agent-entry {
+    display: grid;
+    min-height: var(--creation-panel-min-height);
+    grid-template-columns: 76px minmax(0, 1fr);
+    align-content: center;
+    align-items: center;
+    gap: 8px 20px;
+    padding: 4px 8px;
+    background: transparent;
+    animation: product-card-enter var(--product-enter) var(--product-ease) backwards;
+}
+
 /* Agent 圆点在激活胶囊上是深底，原来的靛蓝会糊掉，跟着反色。 */
 .creation-mode-button[aria-pressed="true"] .creation-mode-spark {
     background: #fff;
@@ -506,6 +898,31 @@
     color: var(--status-error);
     font-size: 12px;
     margin: 0;
+}
+.creation-chat-dock > .is-clear {
+    flex: none;
+    white-space: nowrap;
+}
+@container (max-width: 52rem) {
+    .creation-mode-panel {
+        --creation-panel-min-height: 11.5rem;
+    }
+    .creation-home .creation-mode-card .creation-chat-composer.is-empty .creation-chat-dock {
+        flex-wrap: wrap;
+    }
+    .creation-home .creation-mode-card .creation-chat-composer.is-empty .creation-chat-controls {
+        flex-basis: 100%;
+    }
+}
+@container (max-width: 38rem) {
+    .creation-mode-panel {
+        --creation-panel-min-height: 14rem;
+    }
+}
+@container (max-width: 24rem) {
+    .creation-mode-panel {
+        --creation-panel-min-height: 16.5rem;
+    }
 }
 .creation-home .creation-empty-composer[hidden] {
     display: none;
@@ -587,6 +1004,15 @@
         padding-inline: 6px;
         font-size: 12px;
         gap: 6px;
+    }
+    .creation-mode-pill {
+        padding-inline: 9px;
+        gap: 4px;
+        font-size: 12px;
+    }
+    .creation-agent-entry {
+        grid-template-columns: 1fr;
+        padding: 8px;
     }
     .creation-agent-orb {
         display: none;

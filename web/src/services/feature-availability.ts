@@ -1,7 +1,9 @@
 import { getFeatureAvailability, invalidateAuthSessionCache } from "@/services/api/auth";
 import { defaultFeatureAvailability, useUserStore, type FeatureAvailability, type FeatureAvailabilityKey } from "@/stores/use-user-store";
 
-const featureKeys = Object.keys(defaultFeatureAvailability) as FeatureAvailabilityKey[];
+const featureKeys = Object.keys(defaultFeatureAvailability) as Array<keyof FeatureAvailability>;
+const switchKeys = featureKeys.filter((key) => typeof defaultFeatureAvailability[key] === "boolean") as FeatureAvailabilityKey[];
+const homeHallModes = ["inspirations", "discover", "both"] as const;
 export const FEATURE_AVAILABILITY_CHANNEL = "canvas-feature-availability";
 let generation = 0;
 let pending: Promise<FeatureAvailability> | null = null;
@@ -9,11 +11,12 @@ let pending: Promise<FeatureAvailability> | null = null;
 export function parseFeatureAvailability(value: unknown): FeatureAvailability {
     if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("功能开放配置响应格式无效");
     const record = value as Record<string, unknown>;
-    for (const key of featureKeys) {
+    for (const key of switchKeys) {
         if (typeof record[key] !== "boolean") throw new Error(`功能开放配置缺少有效状态：${key}`);
     }
+    const mode = record.homeHallMode;
     // Preserve server-owned flags outside this page's editable catalog.
-    return { ...record } as FeatureAvailability;
+    return { ...record, homeHallMode: homeHallModes.includes(mode as (typeof homeHallModes)[number]) ? mode : "inspirations" } as FeatureAvailability;
 }
 
 export function applyFeatureAvailability(value: FeatureAvailability) {
