@@ -596,8 +596,14 @@
 }
 .commerce-flow-step.is-done .commerce-flow-dot {
     border-color: transparent;
-    background: var(--user-surface-muted);
+    /* 用墨色 7% 代替中性灰，勾号圈和文字、当前步才在同一套色相里。 */
+    background: color-mix(in srgb, var(--user-ink) 7%, transparent);
     color: var(--user-ink-muted);
+}
+/* 通往已完成/当前步的那一段连接线加深，进度才连得起来；未到的步仍是浅灰。 */
+.commerce-flow-step.is-done::before,
+.commerce-flow-step.is-current::before {
+    background: color-mix(in srgb, var(--user-ink) 20%, transparent);
 }
 .commerce-flow-step.is-current {
     color: var(--user-ink);

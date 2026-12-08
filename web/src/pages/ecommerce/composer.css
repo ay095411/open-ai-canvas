@@ -1238,13 +1238,18 @@ html.dark:not([data-skin="longying-ink"]) :is(.ecs-kind-switch button.is-active,
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--workspace-accent) 24%, transparent);
 }
 .ecs-prompt:focus-within {
+    /* 输入框聚焦沿用主色（原来写死 #3b82f6 蓝），与全站中性 focus ring 一致。 */
     box-shadow:
-        inset 0 0 0 1px color-mix(in srgb, #3b82f6 52%, transparent),
-        0 0 0 3px color-mix(in srgb, #3b82f6 12%, transparent);
+        inset 0 0 0 1px color-mix(in srgb, var(--workspace-accent) 52%, transparent),
+        0 0 0 3px color-mix(in srgb, var(--workspace-accent) 12%, transparent);
 }
+/* 本地还原：这里原本写死 #6366f1（靛蓝），和全站墨色主色（--workspace-accent = #171717）
+   不是一套东西，放在一排灰勾里格外突兀。回到 --user-ink 实心 + 一圈 10% 墨色光晕，
+   当前步既能立住，也不引入第三种颜色。 */
 .commerce-flow-step.is-current .commerce-flow-dot {
-    background: color-mix(in srgb, #6366f1 72%, var(--user-surface));
-    box-shadow: none;
+    background: var(--user-ink);
+    color: var(--user-surface);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--user-ink) 10%, transparent);
 }
 .flylep-direction-card {
     transition:
@@ -1255,7 +1260,8 @@ html.dark:not([data-skin="longying-ink"]) :is(.ecs-kind-switch button.is-active,
 .flylep-direction-card:hover,
 .flylep-direction-card.is-chosen {
     background: color-mix(in srgb, var(--user-surface-muted) 76%, transparent);
-    border-color: color-mix(in srgb, #6366f1 32%, var(--user-border));
+    /* 主色描边（原来写死 #6366f1 靛蓝）。 */
+    border-color: color-mix(in srgb, var(--workspace-accent) 32%, var(--user-border));
 }
 :root:not([data-skin="longying-ink"]) .commerce-direction-message .flylep-direction-card:hover:not(:disabled) {
     transform: none;
