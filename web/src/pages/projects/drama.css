@@ -9222,19 +9222,19 @@ html.dark .drama-hub-console::before {
     /* 内容超出一屏时仍可滚动，但不显示右侧滚动条 —— 那条竖条会把点阵背景切出一道硬边。 */
     scrollbar-width: none;
 }
-/* ⚠️ 顶栏留白必须加在「真正滚动」的容器上。
+/* ⚠️ 顶栏净空必须由「真正滚动」的容器让出来。
    globals.css 的 `.app-user-workspace .app-user-content { padding-top: 56px }` 是按
    「.app-user-content 自己就是滚动容器」设计的，滚上去的内容才能从透明顶栏下方穿过。
    立项页不是这样：main 是 overflow: visible，滚动的是内层 .drama-root。
    那 56px 就变成一个不滚动的死留白，把滚动容器整体下压到 y=104 ——
    内容滚到那里被 overflow 硬切，看起来就是「顶部被挡住了一条」。
-   所以把留白从 main 挪到滚动容器自己身上：静止位置不变，滚起来能穿到顶栏下面。 */
+   所以 main 的留白归零，改由 .drama-root 从舞台顶部（y=48）起跑。
+   注意这里**不要再给 .drama-root 加 padding-top 补偿**：它只用基础内边距 16px。
+   立项页本来就该一屏装下（content 744 + 上下内边距），多补 56px 会把它顶出屏幕
+   （实测 855 高窗口：16px → 不滚动；72px → 溢出 33px，要滚一下才看得全）。
+   16px 时小标题落在 y=94，正好在顶栏下沿（104）之外，不会被顶栏压住。 */
 .app-user-workspace .app-user-content.drama-hub-stage {
     padding-top: 0;
-}
-.drama-root.drama-compose-empty {
-    padding-top: calc(var(--workspace-topbar-clearance, 56px) + 16px);
-    scroll-padding-top: calc(var(--workspace-topbar-clearance, 56px) + 16px);
 }
 .drama-root.drama-compose-empty::-webkit-scrollbar {
     display: none;
