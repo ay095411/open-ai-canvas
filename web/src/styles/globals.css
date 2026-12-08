@@ -17160,10 +17160,16 @@ html:not(.dark) .creation-control-popover-surface {
    { background: var(--workspace-page) !important }`（0,5,0）。上游的 --workspace-page 是纯白，
    会把本地 #f8f8fa 的灰底打平，整页失去层次，所以这里补 .app-user-workspace 提高特异性。 */
 html:not(.dark) .app-workspace-shell.is-creation-workspace,
+html:not(.dark) .app-user-workspace .app-workspace-shell.is-creation-workspace {
+    background-color: var(--user-page-bg, #f8f8fa) !important;
+}
+
+/* 日间舞台：点阵必须铺在舞台层（顶栏也在舞台内），顶栏透明时才透得出点阵。
+   只铺在 .creation-home 上时，顶栏那一条是没有任何纹理的纯色带，看着像"多了块白底"。 */
 html:not(.dark) .app-workspace-shell.is-creation-workspace .app-workspace-stage,
-html:not(.dark) .app-user-workspace .app-workspace-shell.is-creation-workspace,
 html:not(.dark) .app-user-workspace .app-workspace-shell.is-creation-workspace .app-workspace-stage {
     background-color: var(--user-page-bg, #f8f8fa) !important;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32'%3E%3Crect x='14' y='14' width='4' height='4' fill='rgba(20,20,20,0.08)'/%3E%3C/svg%3E") !important;
 }
 
 .creation-empty-workspace {
@@ -26848,15 +26854,11 @@ html[data-magicui-theme-vt="active"] .app-user-workspace * {
     color: var(--user-ink) !important;
 }
 
-/* 日间主题首页背景：点阵（32px 一格、4px 圆点，参考 miora.design/pricing）。
-   亮底上暗色点阵在日间铺开；夜间不走这条，继续用 ShapeGrid 的动态网格。
-   特异性必须压过 creation-product.css 里上游 frosted 段落那条
-   `:root:not([data-skin="longying-ink"]) .app-workspace-shell.is-creation-workspace .creation-home
-   { background: transparent !important }`（0,5,0）—— 否则日间底被它打平成纯白，
-   卡片与背景失去层次，整页看着像样式丢了。 */
+/* 日间主题首页背景：点阵统一由舞台层（.app-workspace-stage）提供，这里只留透明，
+   避免与舞台的点阵叠加后因原点不同而显脏。亮底上暗色点阵在日间铺开；夜间走 ShapeGrid 动态网格。 */
 html:not(.dark) .app-user-workspace .creation-home,
 html:not(.dark) .app-user-workspace .app-workspace-shell.is-creation-workspace .creation-home {
-    background: #f8f8fa url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32'%3E%3Crect x='14' y='14' width='4' height='4' fill='rgba(20,20,20,0.08)'/%3E%3C/svg%3E") !important;
+    background: transparent !important;
 }
 
 /* 日间主题下点阵取代了 ShapeGrid：把画布整个藏掉（它的边缘羽化从 transparent 插值，

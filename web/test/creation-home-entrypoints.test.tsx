@@ -64,16 +64,13 @@ test("home content band stays independent of composer width", () => {
 
 test("home uses a static dot grid in light mode while retaining the dark background", () => {
     const css = readFileSync(new URL("../src/styles/globals.css", import.meta.url), "utf8");
-    // 日间点阵底可能有多条同色规则（其中一条带 .app-user-workspace 前缀，用于压过上游 frosted 段的 !important），
-    // 所以按「含 data URI 的日间 .creation-home 规则」整体取，而不是拆单条选择器。
-    const lightDotGridRules = [...css.matchAll(/html:not\(\.dark\)[^{}]*\.creation-home[^{}]*\{([^}]+)\}/g)]
-        .map((match) => match[1])
-        .filter((rule) => rule.includes("data:image/svg+xml"));
+    // 点阵挂在舞台层（.app-workspace-stage），顶栏区域也属于舞台，才能透出纹理；
+    // .creation-home 只保持透明，避免与舞台点阵叠加后错位。
+    const lightDotGridRules = [...css.matchAll(/html:not\(\.dark\)[^{}]*\{([^}]+)\}/g)].filter(
+        (match) => match[1].includes("data:image/svg+xml") && match[1].includes("%3Crect"),
+    );
     expect(lightDotGridRules.length).toBeGreaterThan(0);
-    for (const rule of lightDotGridRules) {
-        expect(rule).toContain("#f8f8fa");
-        expect(rule).toContain("%3Crect");
-    }
+    expect(lightDotGridRules.some((match) => /creation-workspace/.test(match[0]))).toBe(true);
     expect(css).toMatch(/html:not\(\.dark\) \.home-background\s*\{\s*display:\s*none;/);
     const shared = css.match(/\.app-user-workspace \.creation-home \{\s*--creation-stage-max-width:[^}]+\}/)?.[0];
     expect(shared).toContain("background-color: transparent !important;");
