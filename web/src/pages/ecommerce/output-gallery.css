@@ -60,7 +60,9 @@
 .commerce-output-toolbar {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
+    /* 底部对齐：下划线才能正好落在分隔线上。用 center 时 tabs 比右侧操作矮一点，
+       线就会悬在分隔线上方几个像素。 */
+    align-items: flex-end;
     justify-content: space-between;
     gap: var(--space-2) var(--space-4);
     margin: 0 var(--space-1) var(--space-5);
@@ -82,8 +84,10 @@
     flex: none;
     align-items: center;
     gap: var(--space-1);
-    min-height: var(--space-10);
-    padding: 0 0 var(--space-2);
+    /* 32px 高、上 8px / 下 4px：文字贴着下划线，只留 6~7px。
+       原来是 40px 高 + 底距 8px，文字被垂直居中后离下划线 19px，看着像线悬在下面。 */
+    min-height: var(--space-8);
+    padding: var(--space-2) 0 var(--space-1);
     border: 0;
     border-bottom: 2px solid transparent;
     background: transparent;
@@ -121,7 +125,8 @@
     flex: none;
     align-items: center;
     gap: var(--space-2);
-    padding-bottom: var(--space-2);
+    /* 与 tab 同一条基线：底部 4px，和 .commerce-output-filters button 的底距一致。 */
+    padding-bottom: var(--space-1);
     color: var(--user-ink-muted);
     font-size: var(--fs-caption);
     white-space: nowrap;
