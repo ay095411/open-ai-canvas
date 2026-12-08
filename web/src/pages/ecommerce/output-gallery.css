@@ -69,7 +69,8 @@
 .commerce-output-filters {
     display: flex;
     align-items: stretch;
-    gap: var(--space-4);
+    /* 20px：相邻两项的「已完成 3 / 生成中 0」要能分开读，16px 时整行像一句话连读。 */
+    gap: var(--space-5);
     min-width: 0;
     max-width: 100%;
     overflow-x: auto;
@@ -90,9 +91,11 @@
     font-size: var(--fs-caption);
     white-space: nowrap;
     cursor: pointer;
-    transition: color var(--ecs-motion);
+    transition: color var(--ecs-motion), border-bottom-color var(--ecs-motion);
 }
+/* hover 先给一条浅墨线，让人一眼看出这是 tab 而不是一行文字。 */
 .commerce-output-filters button:hover {
+    border-bottom-color: color-mix(in srgb, var(--user-ink) 22%, transparent);
     color: var(--user-ink);
 }
 .commerce-output-filters button[aria-pressed="true"] {
@@ -107,6 +110,11 @@
     font-weight: 400;
     font-variant-numeric: tabular-nums;
     text-align: center;
+    transition: color var(--ecs-motion);
+}
+/* 选中项的计数跟着深一档，但仍然弱于标签本身（不加粗）。 */
+.commerce-output-filters button[aria-pressed="true"] span {
+    color: var(--user-ink-muted);
 }
 .commerce-output-selection {
     display: flex;
@@ -708,16 +716,22 @@
     background: color-mix(in srgb, var(--user-card-hover) 78%, transparent);
 }
 
+/* 本地还原：上游把选中态做成了填充卡片（accent 12% 底 + inset 描边 + accent 文字），
+   和「列表页工具栏不套底板」的约定冲突 —— 一行 tab 里只有一项顶着灰块，很突兀。
+   这里回到下划线 tab：只有 2px 墨线 + 加粗，底色与描边一律清掉。 */
 :root:not([data-skin="longying-ink"]) .commerce-output-filters button[aria-pressed="true"] {
-    border-color: color-mix(in srgb, var(--workspace-accent) 30%, var(--user-border));
-    background: color-mix(in srgb, var(--workspace-accent) 12%, var(--user-surface));
-    color: var(--workspace-accent);
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--workspace-accent) 18%, transparent);
+    border-color: transparent;
+    border-bottom-color: var(--user-ink);
+    background: transparent;
+    box-shadow: none;
+    color: var(--user-ink);
 }
 html.dark:not([data-skin="longying-ink"]) .commerce-output-filters button[aria-pressed="true"] {
-    background: color-mix(in srgb, var(--workspace-accent) 18%, var(--user-surface));
+    border-color: transparent;
+    border-bottom-color: var(--user-ink);
+    background: transparent;
+    box-shadow: none;
     color: var(--user-ink);
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--workspace-accent) 24%, transparent);
 }
 :root:not([data-skin="longying-ink"]) :is(.commerce-output-batch, .commerce-flow, .commerce-delivery, .commerce-output-empty) {
     border: 1px solid color-mix(in srgb, var(--user-border) 72%, transparent);
