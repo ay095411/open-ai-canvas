@@ -105,89 +105,22 @@
 :root:not([data-skin="longying-ink"]) .app-workspace-shell.is-creation-workspace .app-workspace-account-trigger :is(span, img) {
     border-radius: 999px !important;
 }
+/* 本地保留：侧栏只取上游的 frosted 底色，右边界线与折叠态导航全部沿用本分支实现。
+   上游那套 `.is-collapsed` 覆盖（nav-link 48px / 图标 17px / 标题 10.5px / 分组 gap 4px /
+   隐藏 footer 上边线 / 去掉分组分隔线）会把本地折叠轨整体替换成另一种形态，故不采用。 */
 :root:not([data-skin="longying-ink"]) .app-workspace-shell.is-creation-workspace .app-workspace-sidebar {
-    border-right: 0 !important;
     background: color-mix(in srgb, var(--user-page-bg) 82%, transparent) !important;
     backdrop-filter: blur(28px) saturate(140%);
     -webkit-backdrop-filter: blur(28px) saturate(140%);
 }
-:root:not([data-skin="longying-ink"]) .app-workspace-shell.is-creation-workspace .app-workspace-sidebar.is-collapsed {
-    width: 64px !important;
-    flex-basis: 64px !important;
-}
 :root:not([data-skin="longying-ink"]) .app-workspace-shell.is-creation-workspace .app-workspace-sidebar-nav {
     background: transparent !important;
-}
-:root:not([data-skin="longying-ink"]) .app-workspace-shell.is-creation-workspace .app-workspace-sidebar-brand-row.is-collapsed {
-    min-height: 0 !important;
-    padding: 12px 0 4px !important;
-    justify-content: center !important;
-    align-items: center !important;
-    gap: 0 !important;
-}
-:root:not([data-skin="longying-ink"]) .app-workspace-shell.is-creation-workspace .app-workspace-sidebar-brand-row.is-collapsed .app-workspace-sidebar-brand-button {
-    width: 40px;
-    min-height: 40px !important;
-    flex: 0 0 auto !important;
-    justify-content: center !important;
-    padding: 0 !important;
-    border-radius: 12px !important;
-}
-:root:not([data-skin="longying-ink"]) .app-workspace-shell.is-creation-workspace .app-workspace-sidebar-brand-row.is-collapsed .app-workspace-brand-mark {
-    width: 32px !important;
-    height: 32px !important;
-    flex-basis: 32px !important;
-    border-radius: 10px !important;
-}
-:root:not([data-skin="longying-ink"]) .app-workspace-shell.is-creation-workspace .app-workspace-sidebar-brand-row.is-collapsed .app-workspace-brand-toggle {
-    display: none !important;
 }
 :root:not([data-skin="longying-ink"]) .app-workspace-shell.is-creation-workspace .app-workspace-sidebar-scroll-area {
     scrollbar-width: none;
 }
 :root:not([data-skin="longying-ink"]) .app-workspace-shell.is-creation-workspace .app-workspace-sidebar-scroll-area::-webkit-scrollbar {
     display: none;
-}
-:root:not([data-skin="longying-ink"]) .app-workspace-shell.is-creation-workspace .app-workspace-sidebar-scroll-area.is-collapsed {
-    padding: 6px 8px 10px !important;
-    gap: 6px !important;
-}
-:root:not([data-skin="longying-ink"]) .app-workspace-shell.is-creation-workspace .app-workspace-sidebar-nav.is-collapsed .app-workspace-sidebar-sections,
-:root:not([data-skin="longying-ink"]) .app-workspace-shell.is-creation-workspace .app-workspace-sidebar-nav.is-collapsed .app-workspace-sidebar-navigation {
-    gap: 4px !important;
-}
-:root:not([data-skin="longying-ink"]) .app-workspace-shell.is-creation-workspace .app-workspace-sidebar-navigation > .app-workspace-nav-group + .app-workspace-nav-group {
-    padding-top: 2px !important;
-    border-top: 0 !important;
-}
-:root:not([data-skin="longying-ink"]) .app-workspace-shell.is-creation-workspace .app-workspace-sidebar-nav.is-collapsed .app-workspace-nav-group {
-    gap: 4px !important;
-}
-:root:not([data-skin="longying-ink"]) .app-workspace-shell.is-creation-workspace .app-workspace-sidebar-nav.is-collapsed .app-workspace-nav-link {
-    width: 48px !important;
-    min-height: 44px !important;
-    border-radius: 12px !important;
-    padding: 4px 2px !important;
-    gap: 2px !important;
-    font-weight: 450 !important;
-    color: color-mix(in srgb, var(--user-ink) 70%, transparent) !important;
-}
-:root:not([data-skin="longying-ink"]) .app-workspace-shell.is-creation-workspace .app-workspace-sidebar-nav.is-collapsed .app-workspace-nav-link.is-active {
-    font-weight: 560 !important;
-}
-:root:not([data-skin="longying-ink"]) .app-workspace-shell.is-creation-workspace .app-workspace-sidebar-nav.is-collapsed .app-workspace-nav-link .app-workspace-nav-icon svg,
-:root:not([data-skin="longying-ink"]) .app-workspace-shell.is-creation-workspace .app-workspace-sidebar-nav.is-collapsed .app-workspace-nav-link .app-workspace-nav-main > svg {
-    width: 17px !important;
-    height: 17px !important;
-}
-:root:not([data-skin="longying-ink"]) .app-workspace-shell.is-creation-workspace .app-workspace-sidebar-nav.is-collapsed .app-workspace-nav-link .app-workspace-nav-title {
-    font-size: 10.5px !important;
-}
-:root:not([data-skin="longying-ink"]) .app-workspace-shell.is-creation-workspace .app-workspace-sidebar-footer {
-    border-top: 0 !important;
-}
-:root:not([data-skin="longying-ink"]) .app-workspace-shell.is-creation-workspace .app-workspace-sidebar-nav.is-collapsed .app-workspace-sidebar-footer {
-    padding: 6px 6px 12px !important;
 }
 
 .dark {
