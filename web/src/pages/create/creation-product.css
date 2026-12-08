@@ -22,27 +22,10 @@
     box-shadow: none !important;
     padding-inline: 20px 24px !important;
 }
+/* 本地保留：侧栏收起后，顶栏不再补一个「展开侧栏」按钮。
+   上游在这里把移动端菜单按钮在桌面端显示出来，与窄轨里 Logo/hover 切换的展开入口重复。 */
 :root:not([data-skin="longying-ink"]) .app-workspace-shell.is-creation-workspace .app-workspace-sidebar.is-collapsed ~ .app-workspace-stage .app-workspace-topbar .app-workspace-mobile-menu {
-    display: inline-grid;
-    place-items: center;
-    width: 32px;
-    height: 32px;
-    flex: 0 0 32px;
-    border: 0 !important;
-    border-radius: 999px !important;
-    background: transparent !important;
-    box-shadow: none !important;
-    color: var(--user-ink-muted) !important;
-    opacity: 0.72;
-    transition:
-        background var(--user-motion),
-        color var(--user-motion),
-        opacity var(--user-motion);
-}
-:root:not([data-skin="longying-ink"]) .app-workspace-shell.is-creation-workspace .app-workspace-sidebar.is-collapsed ~ .app-workspace-stage .app-workspace-topbar .app-workspace-mobile-menu:hover {
-    background: color-mix(in srgb, var(--user-ink) 7%, transparent) !important;
-    color: var(--user-ink) !important;
-    opacity: 1;
+    display: none;
 }
 :root:not([data-skin="longying-ink"]) .app-workspace-shell.is-creation-workspace .app-workspace-topbar:has(.app-workspace-topbar-extension:empty) .app-workspace-topbar-breadcrumb {
     opacity: 0;
