@@ -8817,7 +8817,8 @@ html.dark:not([data-skin="longying-ink"]) :is(.drama-ratio[aria-pressed="true"],
     text-align: center;
 }
 
-/* 舞台光：标题与控制台背后一层柔光，把控制台从页面底色里托起来（夜间偏暖，日间几乎不可见）。 */
+/* 舞台光：标题与控制台背后一层柔光，把控制台从页面底色里托起来（夜间偏暖）。
+   日间在浅色点阵上，这层 7% 的蓝光边缘会被读成"hero 下面压了一条阴影/雾带"，故日间不铺。 */
 .drama-studio-hub::before {
     content: "";
     position: absolute;
@@ -8827,7 +8828,7 @@ html.dark:not([data-skin="longying-ink"]) :is(.drama-ratio[aria-pressed="true"],
     height: 520px;
     transform: translateX(-50%);
     pointer-events: none;
-    background: radial-gradient(52% 58% at 50% 34%, color-mix(in srgb, var(--workspace-accent) 7%, transparent), transparent 72%);
+    background: none;
 }
 html.dark .drama-studio-hub::before {
     background: radial-gradient(52% 58% at 50% 32%, rgba(255, 138, 40, 0.1), transparent 70%);
@@ -8903,8 +8904,10 @@ html.dark .drama-studio-hub::before {
     width: min(1040px, 100%);
     border-radius: 22px;
     border: 1px solid var(--user-border);
-    background: color-mix(in srgb, var(--surface) 90%, transparent);
-    backdrop-filter: blur(22px);
+    /* 底色原本是 90% + backdrop-filter: blur(22px)。90% 不透明时模糊几乎看不见，
+       但 Chrome 会把模糊向外渗透一圈，在浅色点阵背景上被读成「卡片上方有一条阴影」。
+       改成实心底、去掉模糊，边缘才干净。 */
+    background: var(--surface);
     /* 先给一个中性兜底，明暗再各自校准：日间大黑投影会糊成一片脏灰。 */
     box-shadow:
         0 30px 70px -32px rgba(0, 0, 0, 0.42),
