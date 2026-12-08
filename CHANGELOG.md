@@ -1,6 +1,17 @@
 # CHANGELOG
 ## Unreleased
 
+## v1.9.3
+
+### 部署
+
+- 一键安装脚本收拢到单一 `REPOSITORY` 变量：镜像命名空间、部署 Compose 与 Host Updater 的下载地址都由它派生，更新器也从同一个仓库查询 Release。fork 部署后，后台「系统在线更新」不会再指向上游仓库。
+
+### 质量
+
+- 修复后端质量检查长期失败：素材公告用例仍按单个删除任务调用、`homeHallMode` 的文档校验、Agent 运行时目录隔离用例缺少 settled 上报，以及短剧参考图在 openai-videos 新声明下的图片容量期望。
+- 新增失败诊断工作流：发布检查失败时把失败用例写成 commit status，公开仓库无需登录即可查看。
+
 ## v1.9.2
 
 ### 短剧片场
